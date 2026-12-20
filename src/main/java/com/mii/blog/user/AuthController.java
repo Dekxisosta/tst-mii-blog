@@ -24,6 +24,12 @@ class AuthController {
     this.mapper = mapper;
   }
 
+  @PostMapping("/forgot-password")
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  void forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+    passwordReset.requestReset(request.email());
+  }
+
   @PostMapping("/reset-password")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void resetPassword(@Valid @RequestBody ResetPasswordRequest request) {

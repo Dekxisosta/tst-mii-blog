@@ -1,6 +1,7 @@
 package com.mii.blog.user;
 
 import com.mii.blog.common.config.MailExecutorConfig;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,11 +37,11 @@ class AccountMailer {
   @Async(MailExecutorConfig.MAIL_EXECUTOR)
   @TransactionalEventListener
   void sendVerification(VerificationMailRequested event) {
-    SimpleMailMessage message = new SimpleMailMessage();
-    message.setFrom(from);
-    message.setTo(event.email());
-    message.setSubject("Verify your email for " + siteName);
-    message.setText(
+    send(
+        "verification",
+        event.userId(),
+        event.email(),
+        "Verify your email for " + siteName,
         """
         Open this link to verify your email address:
 
@@ -50,13 +51,41 @@ class AccountMailer {
         ignore this message.
         """
             .formatted(baseUrl, event.token()));
+  }
+
+  @Async(MailExecutorConfig.MAIL_EXECUTOR)
+  @TransactionalEventListener
+  void sendPasswordReset(PasswordResetMailRequested event) {
+    send(
+        "password reset",
+        event.userId(),
+        event.email(),
+        "Reset your password for " + siteName,
+        """
+        Open this link to choose a new password:
+
+        %s/reset-password?token=%s
+
+        The link works once and expires after 30 minutes. If you did not ask for it,
+        ignore this message; your password stays as it is.
+        """
+            .formatted(baseUrl, event.token()));
+  }
+
+  private void send(String kind, UUID userId, String to, String subject, String text) {
+    SimpleMailMessage message = new SimpleMailMessage();
+    message.setFrom(from);
+    message.setTo(to);
+    message.setSubject(subject);
+    message.setText(text);
     try {
       sender.send(message);
     } catch (MailException e) {
       // The exception itself can quote the address, so only its type is logged.
       log.error(
-          "Could not send the verification email for user {}: {}",
-          event.userId(),
+          "Could not send the {} email for user {}: {}",
+          kind,
+          userId,
           e.getClass().getSimpleName());
     }
   }
