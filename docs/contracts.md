@@ -104,6 +104,55 @@ Errors are problem details with `type` = `urn:mii:problem:<slug>`. Throw a `Doma
 
 Pages call the same services as the API, never the API over HTTP. Emails link to these routes on `mii.site.base-url`.
 
+## M2: content
+
+Database, services, scheduler and REST API only. Public pages are M4, the dashboard M5, the cover image M3 (only the column `posts.cover_media_id`, nullable, no foreign key, not in the API).
+
+### Rules
+
+- A post is **public** only when `status = PUBLISHED` and `deleted_at` is null. Public endpoints show nothing else, to anyone, including the owner.
+- Owner actions need role AUTHOR or higher: a demoted author cannot touch their posts. EDITOR and ADMIN may act on any post.
+- Acting on another author's post: 404 `post-not-found` if it is not public, 403 `forbidden` if it is.
+- A category is required. The migration seeds `Uncategorized` (slug `uncategorized`). A category that has posts, deleted ones included, cannot be deleted (409 `category-in-use`).
+- Tags: trimmed, identified by their slug (case does not matter), at most 50 per post, name at most 50 characters.
+- Title 1 to 200 characters, excerpt optional up to 500, `contentMd` up to 100000.
+- Slugs: `a-z0-9` and single hyphens, at most 100. Generated from the title at creation, with `-2`, `-3` when taken; later title edits keep it. It can be edited until first publication (409 `slug-locked` afterwards, 409 `slug-taken` when in use). A slug is taken if it is a current or an old slug of any other post, deleted ones included.
+- Every slug change is kept in `post_slug_history`. `GET /posts/{oldSlug}` answers 301 to the current one only while the post is public, else 404.
+- Status: `publishedAt` is set at the first publication and never changes. SCHEDULED needs a future `publishAt` and a post that was never published (409 `invalid-status-change`). Every other change between the four states is allowed.
+- The scheduler runs every `mii.posts.scheduler-interval` (30s) and publishes due posts with one conditional update, so a second instance does no harm (no ShedLock). Deleted posts are skipped.
+- Delete is soft. Restore works for 30 days, then answers 409 `restore-expired`; the status is kept. A deleted post cannot be edited (404).
+- Optimistic locking: `PUT` and status changes carry `version`; a stale one is 409 `stale-version`.
+- Revisions: title and Markdown are saved at creation and at every update that changes either; the latest 20 are kept.
+- Reading time: words of the rendered text / 200, rounded up, at least 1. Views: each `GET /posts/{slug}` answered 200 adds one, without changing `version` or `updatedAt`.
+- Audit: category changes, and changes by an EDITOR or ADMIN to another author's post.
+
+### Endpoints
+
+| Endpoint | Access | Request | Success |
+| --- | --- | --- | --- |
+| GET /posts?category&tag&author&page&size | public | slugs and username | 200 page of `PostSummary`, newest `publishedAt` first |
+| GET /posts/{slug} | public | | 200 `PublicPost`, or 301 |
+| GET /me/posts?status&page&size | AUTHOR | | 200 page of `OwnPostSummary`, newest `updatedAt` first, without deleted |
+| GET /me/posts?deleted=true | AUTHOR | | own deleted posts |
+| GET /me/posts/{id} | Owner or EDITOR | | 200 `Post` (added to the spec: an editor needs the Markdown of a draft) |
+| POST /posts | AUTHOR | `{title, contentMd, excerpt?, categoryId, tags?, slug?}` | 201 `Post` (a draft) |
+| PUT /posts/{id} | Owner or EDITOR | same, plus `version`; no `slug` keeps it | 200 `Post` |
+| PATCH /posts/{id}/status | Owner or EDITOR | `{status, publishAt?, version}` | 200 `Post` |
+| DELETE /posts/{id} | Owner or EDITOR | | 204 |
+| POST /posts/{id}/restore | Owner or EDITOR | | 200 `Post` |
+| GET /posts/{id}/revisions | Owner or EDITOR | | 200 list of `{id, editorUsername, title, contentMd, createdAt}`, newest first |
+| GET /categories | public | | 200 list of `Category`, by name |
+| POST /categories, PUT /categories/{id} | EDITOR | `{name, slug?, description?}` | 201 / 200 `Category` |
+| DELETE /categories/{id} | EDITOR | | 204 |
+| GET /tags | public | | 200 list of `{name, slug, postCount}`; only tags of public posts, counting only those |
+
+- `Category`: `{id, name, slug, description}`; name at most 100, description at most 500.
+- `PostSummary`: `{title, slug, excerpt, author: {username, displayName}, category: {name, slug}, tags: [{name, slug}], publishedAt, readingTimeMinutes, viewCount}`
+- `PublicPost`: `PostSummary` plus `contentHtml`.
+- `Post`: `{id, authorUsername, title, slug, excerpt, contentMd, contentHtml, categoryId, tags: [names], status, publishAt, publishedAt, deletedAt, version, readingTimeMinutes, viewCount, createdAt, updatedAt}`
+- `OwnPostSummary`: `Post` without `contentMd` and `contentHtml`.
+- New slugs: `post-not-found` and `category-not-found` (404; an unknown `categoryId` in a post request is 400), `slug-taken`, `slug-locked`, `stale-version`, `invalid-status-change`, `restore-expired`, `category-in-use`, `category-exists` (409).
+
 ## Working rules
 
 - Packages follow spec section 5.4. Templates live in `templates/`, shared fragments in `templates/fragments/`, CSS in `static/css/`.
