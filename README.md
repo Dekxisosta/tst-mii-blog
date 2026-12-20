@@ -1,0 +1,11 @@
+# mii-blog
+
+Multi-author blogging platform on Spring Boot. See [the spec](docs/spec/mii-blog-spec.md), [contracts](docs/contracts.md) and [tickets](docs/tickets.md).
+
+Needs JDK 21 or newer; nothing else has to be installed.
+
+| Task | Command |
+| --- | --- |
+| Run with a temporary database | `scripts/dev.sh -- --port 8080` |
+| Test | `scripts/test.sh` |
+| Check or fix formatting | `scripts/lint.sh`, `scripts/lint.sh --fix` |
