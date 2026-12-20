@@ -22,6 +22,11 @@ import org.springframework.mail.javamail.JavaMailSenderImpl;
 public class DevApplication {
 
   public static void main(String[] args) {
+    // Stopping Maven does not stop this process on Windows, so follow it. The exit hooks then stop
+    // the database as well.
+    ProcessHandle.current()
+        .parent()
+        .ifPresent(maven -> maven.onExit().thenRun(() -> System.exit(0)));
     PostgresDatabase database = PostgresDatabase.shared();
     SpringApplication application =
         new SpringApplication(MiiBlogApplication.class, DevMailConfiguration.class);
