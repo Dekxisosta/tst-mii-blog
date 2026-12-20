@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Confirm your email', '', ~{::main})}">
+<body>
+  <main id="main" class="container page-narrow">
+    <h1>Confirm your email</h1>
+    <p>Press the button to finish setting up your account.</p>
+    <form class="form" th:action="@{/verify-email}" th:object="${verifyEmailForm}" method="post">
+      <input type="hidden" th:field="*{token}">
+      <button th:replace="~{fragments/ui :: submitButton('Confirm email', 'primary')}"></button>
+    </form>
+  </main>
+</body>
+</html>

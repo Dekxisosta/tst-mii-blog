@@ -21,8 +21,11 @@ import org.springframework.stereotype.Controller;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.ui.Model;
+import org.springframework.validation.BeanPropertyBindingResult;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 
 /**
  * Renders the templates with sample data. Each page is also written to target/preview, so it can be
@@ -49,6 +52,51 @@ class TemplateRenderingTest {
 
     assertThat(html).contains(">Users</a>", ">Log out</button>", "name=\"_csrf\"");
     assertThat(html).doesNotContain(">Register</a>");
+  }
+
+  @Test
+  void accountPagesPostToTheirTargetsWithCsrf() throws Exception {
+    assertForm("register", "/register", "username", "email", "password");
+    assertForm("login", "/login", "login", "password");
+    assertForm("verify-email", "/verify-email", "token");
+    assertForm("forgot-password", "/forgot-password", "email");
+    assertForm("reset-password", "/reset-password", "token", "password");
+  }
+
+  @Test
+  void accountMessagePagesRender() throws Exception {
+    assertThat(page("check-email")).contains("ada@example.com");
+    assertThat(page("forgot-password-sent")).contains("30 minutes");
+    assertThat(page("verify-email-result")).contains("Email confirmed");
+    assertThat(render("verify-email-failed", get("/preview/verify-email-result?fail=true")))
+        .contains("Link not valid");
+    assertThat(render("reset-password-invalid", get("/preview/reset-password?fail=true")))
+        .contains("Request a new link")
+        .doesNotContain("type=\"password\"");
+    assertThat(render("login-failed", get("/preview/login?error")))
+        .contains("Wrong email, username or password.");
+  }
+
+  @Test
+  void fieldErrorsAreLinkedAndPasswordsAreNotEchoed() throws Exception {
+    String html = render("register-errors", get("/preview/register?fail=true"));
+
+    assertThat(html)
+        .contains("href=\"#username\"", "id=\"username-error\"", "aria-invalid=\"true\"")
+        .contains("aria-describedby=\"username-hint username-error\"", "value=\"ada\"")
+        .doesNotContain("hunter2");
+  }
+
+  private void assertForm(String page, String action, String... fields) throws Exception {
+    String html = page(page);
+    assertThat(html).contains("action=\"" + action + "\"", "name=\"_csrf\"");
+    for (String field : fields) {
+      assertThat(html).contains("name=\"" + field + "\"");
+    }
+  }
+
+  private String page(String view) throws Exception {
+    return render(view, get("/preview/" + view));
   }
 
   private String render(String name, MockHttpServletRequestBuilder request) throws Exception {
@@ -87,5 +135,35 @@ class TemplateRenderingTest {
       model.addAttribute("status", status);
       return "error";
     }
+
+    @GetMapping("/preview/{view}")
+    String account(
+        @PathVariable String view,
+        @RequestParam(defaultValue = "false") boolean fail,
+        Model model) {
+      model.addAttribute("email", "ada@example.com");
+      model.addAttribute("verified", !fail);
+      model.addAttribute("verifyEmailForm", new TokenForm("sample-token"));
+      model.addAttribute("forgotPasswordForm", new EmailForm(""));
+      model.addAttribute("resetPasswordForm", new ResetForm("sample-token", ""));
+      model.addAttribute("invalidToken", fail);
+      var register = new RegisterForm(fail ? "ada" : "", "", fail ? "hunter2" : "");
+      model.addAttribute("registerForm", register);
+      if (fail) {
+        var errors = new BeanPropertyBindingResult(register, "registerForm");
+        errors.rejectValue("username", "taken", "This username is taken");
+        errors.rejectValue("password", "short", "Use at least 12 characters");
+        model.addAttribute(BindingResult.MODEL_KEY_PREFIX + "registerForm", errors);
+      }
+      return "account/" + view;
+    }
   }
+
+  record RegisterForm(String username, String email, String password) {}
+
+  record TokenForm(String token) {}
+
+  record EmailForm(String email) {}
+
+  record ResetForm(String token, String password) {}
 }

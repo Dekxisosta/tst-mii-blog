@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Check your email', '', ~{::main})}">
+<body>
+  <main id="main" class="container page-narrow">
+    <h1>Check your email</h1>
+    <p th:if="${email}">We sent a confirmation link to <strong th:text="${email}">you@example.com</strong>.</p>
+    <p th:unless="${email}">We sent you a confirmation link.</p>
+    <p class="muted">The link works for 24 hours. If it has expired, <a th:href="@{/forgot-password}">reset your password</a> to confirm your address.</p>
+    <a class="btn btn-secondary" th:href="@{/login}">Go to log in</a>
+  </main>
+</body>
+</html>

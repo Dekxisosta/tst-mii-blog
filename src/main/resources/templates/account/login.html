@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Log in', 'login', ~{::main})}">
+<body>
+  <main id="main" class="container page-narrow">
+    <h1>Log in</h1>
+    <th:block th:if="${loginError != null or param.error != null}">
+      <div th:replace="~{fragments/alert :: alert('error', ${loginError ?: 'Wrong email, username or password.'})}"></div>
+    </th:block>
+    <th:block th:if="${param.logout != null}">
+      <div th:replace="~{fragments/alert :: alert('success', 'You are logged out.')}"></div>
+    </th:block>
+    <!-- No th:object: Spring Security handles this post. th:action still adds the CSRF token. -->
+    <form class="form" th:action="@{/login}" method="post">
+      <div class="field">
+        <label for="login">Email or username</label>
+        <input class="input" id="login" name="login" type="text" autocomplete="username" required
+               autocapitalize="none" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input class="input" id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <button th:replace="~{fragments/ui :: submitButton('Log in', 'primary')}"></button>
+    </form>
+    <p><a th:href="@{/forgot-password}">Forgot your password?</a></p>
+    <p class="muted">New here? <a th:href="@{/register}">Create an account</a></p>
+  </main>
+</body>
+</html>
