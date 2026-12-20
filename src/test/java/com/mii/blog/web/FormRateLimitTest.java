@@ -17,7 +17,12 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /** Each test uses its own address, so they do not use up each other's limits. */
-@SpringBootTest(properties = "mii.security.rate-limit.register.capacity=1")
+@SpringBootTest(
+    properties = {
+      "mii.security.rate-limit.register.capacity=1",
+      "mii.security.rate-limit.forgot-password.capacity=1",
+      "mii.security.rate-limit.forgot-password-email.capacity=1"
+    })
 @AutoConfigureMockMvc
 class FormRateLimitTest extends PostgresTest {
 
@@ -31,6 +36,25 @@ class FormRateLimitTest extends PostgresTest {
     send(attempt, "10.2.0.1").andExpect(status().isOk());
 
     expectLimited(send(attempt, "10.2.0.1"));
+  }
+
+  @Test
+  void limitsResetRequestsPerAddress() throws Exception {
+    MockHttpServletRequestBuilder attempt = post("/forgot-password").param("email", "not-one");
+
+    send(attempt, "10.2.0.2").andExpect(status().isOk());
+
+    expectLimited(send(attempt, "10.2.0.2"));
+  }
+
+  @Test
+  void limitsResetMailsPerEmailFromAnyAddress() throws Exception {
+    MockHttpServletRequestBuilder attempt =
+        post("/forgot-password").param("email", "flooded.page@example.com");
+
+    send(attempt, "10.2.0.3").andExpect(status().is3xxRedirection());
+
+    expectLimited(send(attempt, "10.2.0.4"));
   }
 
   private ResultActions send(MockHttpServletRequestBuilder request, String address)

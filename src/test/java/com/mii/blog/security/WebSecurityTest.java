@@ -72,7 +72,7 @@ class WebSecurityTest extends PostgresTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"/posts/hello", "/forgot-password"})
+  @ValueSource(strings = {"/posts/hello", "/category/news"})
   void leavesPublicPagesOpen(String path) throws Exception {
     mvc.perform(get(path)).andExpect(status().isNotFound());
   }
