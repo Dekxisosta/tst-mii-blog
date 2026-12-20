@@ -3,6 +3,7 @@ package com.mii.blog.common;
 import java.text.Normalizer;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 /** Slugs are {@code a-z0-9} words joined by single hyphens. */
@@ -11,7 +12,10 @@ public final class Slugs {
   public static final int MAX_LENGTH = 100;
   private static final String FALLBACK = "post";
 
-  private static final Pattern VALID = Pattern.compile("[a-z0-9]+(?:-[a-z0-9]+)*");
+  /** What a slug looks like, for validation annotations. */
+  public static final String REGEX = "[a-z0-9]+(?:-[a-z0-9]+)*";
+
+  private static final Pattern VALID = Pattern.compile(REGEX);
   private static final Pattern MARKS = Pattern.compile("\\p{M}+");
   private static final Pattern APOSTROPHES = Pattern.compile("['’]");
   private static final Pattern SEPARATORS = Pattern.compile("[^a-z0-9]+");
@@ -25,8 +29,14 @@ public final class Slugs {
 
   private Slugs() {}
 
+  /** The slug of a title, or {@code post} when the title has nothing usable. */
   public static String fromTitle(String title) {
-    String text = Normalizer.normalize(title, Normalizer.Form.NFKD);
+    return fromText(title).orElse(FALLBACK);
+  }
+
+  /** The slug of a text, or empty when it has no letter or digit that a slug can carry. */
+  public static Optional<String> fromText(String source) {
+    String text = Normalizer.normalize(source, Normalizer.Form.NFKD);
     text = MARKS.matcher(text).replaceAll("").toLowerCase(Locale.ROOT);
     for (var letter : LETTERS.entrySet()) {
       text = text.replace(letter.getKey(), letter.getValue());
@@ -36,7 +46,7 @@ public final class Slugs {
     if (text.length() > MAX_LENGTH) {
       text = trim(text.substring(0, MAX_LENGTH));
     }
-    return text.isEmpty() ? FALLBACK : text;
+    return Optional.of(text).filter(slug -> !slug.isEmpty());
   }
 
   /** Whether a slug written by hand may be used as it is. */

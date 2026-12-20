@@ -89,6 +89,9 @@ public class SecurityConfig {
                 .hasRole("USER")
                 .requestMatchers(HttpMethod.GET, "/api/v1/users/*", "/api/v1/categories")
                 .permitAll()
+                // Anything but the list above. Refused here like the admin area.
+                .requestMatchers("/api/v1/categories/**")
+                .hasRole("EDITOR")
                 .anyRequest()
                 .hasRole("USER"))
         .oauth2ResourceServer(o ->

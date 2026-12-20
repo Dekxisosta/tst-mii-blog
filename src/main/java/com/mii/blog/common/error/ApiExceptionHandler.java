@@ -35,6 +35,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     return problem(e.getStatus(), e.getSlug(), e.getMessage());
   }
 
+  @ExceptionHandler
+  ProblemDetail handleInvalidField(InvalidFieldException e) {
+    ProblemDetail problem = handleDomain(e);
+    problem.setProperty("errors", List.of(e.getFieldProblem()));
+    return problem;
+  }
+
   /** Security exceptions belong to the security filter chain, which answers 401 or 403. */
   @ExceptionHandler({AccessDeniedException.class, AuthenticationException.class})
   void rethrowSecurity(RuntimeException e) {

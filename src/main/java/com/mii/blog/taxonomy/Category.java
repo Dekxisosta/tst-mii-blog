@@ -4,6 +4,7 @@ import com.mii.blog.common.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
+import java.util.Objects;
 
 @Entity
 @Table(name = "categories")
@@ -24,6 +25,19 @@ public class Category extends BaseEntity {
     this.name = name;
     this.slug = slug;
     this.description = description;
+  }
+
+  /** Takes the new values and tells whether any of them differs. */
+  boolean change(String newName, String newSlug, String newDescription) {
+    if (name.equals(newName)
+        && slug.equals(newSlug)
+        && Objects.equals(description, newDescription)) {
+      return false;
+    }
+    name = newName;
+    slug = newSlug;
+    description = newDescription;
+    return true;
   }
 
   public String getName() {
