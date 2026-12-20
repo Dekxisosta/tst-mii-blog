@@ -4,17 +4,19 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
+import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
+import org.springframework.security.access.hierarchicalroles.RoleHierarchyImpl;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
-/** Everything that is not listed here is refused. */
+/** Two filter chains: bearer tokens for the API, a session for the web pages. */
 @Configuration(proxyBeanMethods = false)
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
   private static final String[] PUBLIC_POSTS = {
@@ -22,8 +24,22 @@ public class SecurityConfig {
   };
 
   @Bean
+  static RoleHierarchy roleHierarchy() {
+    return RoleHierarchyImpl.withDefaultRolePrefix()
+        .role("ADMIN")
+        .implies("EDITOR")
+        .role("EDITOR")
+        .implies("AUTHOR")
+        .role("AUTHOR")
+        .implies("USER")
+        .build();
+  }
+
+  @Bean
   @Order(1)
-  SecurityFilterChain apiChain(HttpSecurity http) throws Exception {
+  SecurityFilterChain apiChain(
+      HttpSecurity http, BearerAccountConverter accounts, SecurityProblems problems)
+      throws Exception {
     return http.securityMatcher("/api/**")
         // Safe without CSRF tokens: the API never authenticates from a cookie.
         .csrf(AbstractHttpConfigurer::disable)
@@ -32,9 +48,12 @@ public class SecurityConfig {
             a.requestMatchers(HttpMethod.POST, PUBLIC_POSTS)
                 .permitAll()
                 .anyRequest()
-                .authenticated())
-        .exceptionHandling(
-            e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                .hasRole("USER"))
+        .oauth2ResourceServer(o ->
+            o.jwt(jwt -> jwt.jwtAuthenticationConverter(accounts))
+                .authenticationEntryPoint(problems)
+                .accessDeniedHandler(problems))
+        .exceptionHandling(e -> e.authenticationEntryPoint(problems).accessDeniedHandler(problems))
         .build();
   }
 
