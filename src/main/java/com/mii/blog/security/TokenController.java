@@ -1,0 +1,44 @@
+package com.mii.blog.security;
+
+import jakarta.validation.Valid;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/auth")
+class TokenController {
+
+  private final AuthenticationManager authentication;
+  private final TokenService tokens;
+
+  TokenController(AuthenticationManager authentication, TokenService tokens) {
+    this.authentication = authentication;
+    this.tokens = tokens;
+  }
+
+  @PostMapping("/login")
+  Tokens login(@Valid @RequestBody LoginRequest request) {
+    try {
+      AccountPrincipal account =
+          (AccountPrincipal)
+              authentication
+                  .authenticate(
+                      UsernamePasswordAuthenticationToken.unauthenticated(
+                          request.login(), request.password()))
+                  .getPrincipal();
+      return tokens.signIn(account.getId());
+    } catch (BadCredentialsException e) {
+      throw LoginException.invalidCredentials();
+    } catch (DisabledException e) {
+      throw LoginException.accountDisabled();
+    } catch (EmailNotVerifiedException e) {
+      throw LoginException.emailNotVerified();
+    }
+  }
+}
