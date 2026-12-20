@@ -1,6 +1,11 @@
 spring:
   application:
     name: mii-blog
+  datasource:
+    hikari:
+      data-source-properties:
+        # Keep row values such as e-mail addresses out of driver error messages and logs.
+        logServerErrorDetail: false
   jpa:
     open-in-view: false
     hibernate:
