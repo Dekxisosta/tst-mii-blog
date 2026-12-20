@@ -25,7 +25,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The account pages do not exist yet, so an allowed page answers 404. */
+/** A page that does not exist yet answers 404 when access is allowed. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
@@ -90,7 +90,7 @@ class WebSecurityTest extends PostgresTest {
     MockHttpSession editor = session("web_reader");
     MockHttpSession admin = session("web_admin");
 
-    mvc.perform(get("/profile").session(editor)).andExpect(status().isNotFound());
+    mvc.perform(get("/profile").session(editor)).andExpect(status().isOk());
     mvc.perform(get("/admin/users").session(editor)).andExpect(status().isForbidden());
     mvc.perform(get("/actuator/metrics").session(editor)).andExpect(status().isForbidden());
     mvc.perform(get("/admin/users").session(admin)).andExpect(status().isNotFound());

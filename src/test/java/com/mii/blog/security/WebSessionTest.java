@@ -68,7 +68,7 @@ class WebSessionTest extends PostgresTest {
     mvc.perform(post("/logout").session(session).param("_csrf", "forged-value"))
         .andExpect(status().isForbidden());
     // The session survived the forged sign-out.
-    mvc.perform(get("/profile").session(session)).andExpect(status().isNotFound());
+    mvc.perform(get("/profile").session(session)).andExpect(status().isOk());
   }
 
   @Test
@@ -77,9 +77,8 @@ class WebSessionTest extends PostgresTest {
     MockHttpSession session =
         (MockHttpSession)
             mvc.perform(login("sess_out", PASSWORD)).andReturn().getRequest().getSession(false);
-    // The account pages are not built yet, so a signed-in visitor gets 404 and a stranger a
-    // redirect to the sign-in page.
-    mvc.perform(get("/profile").session(session)).andExpect(status().isNotFound());
+    // A signed-in visitor gets the page and a stranger a redirect to the sign-in page.
+    mvc.perform(get("/profile").session(session)).andExpect(status().isOk());
 
     mvc.perform(post("/logout").session(session).with(csrf()))
         .andExpect(redirectedUrl("/login?logout"));
