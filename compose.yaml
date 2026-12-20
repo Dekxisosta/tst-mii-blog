@@ -1,0 +1,51 @@
+# Local development: the app, PostgreSQL and Mailpit (spec sections 9 and 13).
+# Start with: docker compose up --build
+# Ports are published on this machine only. Settings come from .env, see .env.example.
+services:
+  app:
+    build: .
+    # Everything in .env reaches the app, e.g. the first admin account.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      DB_URL: jdbc:postgresql://db:5432/mii_blog
+      DB_USERNAME: ${DB_USERNAME:-mii}
+      DB_PASSWORD: ${DB_PASSWORD:-mii}
+      MAIL_HOST: mail
+      MAIL_PORT: 1025
+      MII_SITE_BASE_URL: http://localhost:${APP_PORT:-8080}
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      mail:
+        condition: service_started
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: mii_blog
+      POSTGRES_USER: ${DB_USERNAME:-mii}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-mii}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # Over TCP, so the temporary server of the first start does not count.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mail:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:${MAIL_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAIL_UI_PORT:-8025}:8025"
+
+volumes:
+  db-data:
