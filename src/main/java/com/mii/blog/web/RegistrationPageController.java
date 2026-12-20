@@ -1,10 +1,15 @@
 package com.mii.blog.web;
 
 import com.mii.blog.security.AccountPrincipal;
+import com.mii.blog.security.RateLimit;
+import com.mii.blog.security.RateLimiter;
+import com.mii.blog.security.TooManyRequestsException;
 import com.mii.blog.user.EmailTakenException;
 import com.mii.blog.user.RegisterRequest;
 import com.mii.blog.user.RegistrationService;
 import com.mii.blog.user.UsernameTakenException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -21,9 +26,11 @@ class RegistrationPageController {
   private static final String VIEW = "account/register";
 
   private final RegistrationService registration;
+  private final RateLimiter limiter;
 
-  RegistrationPageController(RegistrationService registration) {
+  RegistrationPageController(RegistrationService registration, RateLimiter limiter) {
     this.registration = registration;
+    this.limiter = limiter;
   }
 
   @GetMapping("/register")
@@ -39,7 +46,15 @@ class RegistrationPageController {
   String register(
       @Valid @ModelAttribute("registerForm") RegisterRequest form,
       BindingResult errors,
-      RedirectAttributes redirect) {
+      RedirectAttributes redirect,
+      HttpServletRequest request,
+      HttpServletResponse response) {
+    try {
+      limiter.check(RateLimit.REGISTER, request);
+    } catch (TooManyRequestsException e) {
+      FormLimits.reject(e, errors, response);
+      return VIEW;
+    }
     if (errors.hasErrors()) {
       return VIEW;
     }
