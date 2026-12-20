@@ -80,6 +80,11 @@ public class User extends BaseEntity {
     this.credentialsVersion++;
   }
 
+  /** Ends every web session and access token made so far, for good. */
+  public void endSignIns() {
+    this.credentialsVersion++;
+  }
+
   public String getDisplayName() {
     return displayName;
   }
