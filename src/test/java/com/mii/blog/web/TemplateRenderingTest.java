@@ -4,11 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
+import com.mii.blog.user.Role;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -74,7 +78,9 @@ class TemplateRenderingTest {
         .contains("Request a new link")
         .doesNotContain("type=\"password\"");
     assertThat(render("login-failed", get("/preview/login?error")))
-        .contains("Wrong email, username or password.");
+        .contains("Wrong email, username or password.")
+        .doesNotContain("You are logged out.");
+    assertThat(page("login")).doesNotContain("class=\"alert");
   }
 
   @Test
@@ -85,6 +91,15 @@ class TemplateRenderingTest {
         .contains("href=\"#username\"", "id=\"username-error\"", "aria-invalid=\"true\"")
         .contains("aria-describedby=\"username-hint username-error\"", "value=\"ada\"")
         .doesNotContain("hunter2");
+  }
+
+  @Test
+  void profileShowsTheAccountAndItsForm() throws Exception {
+    String html = render("profile", get("/preview/profile").with(user("ada").roles("USER")));
+
+    assertThat(html)
+        .contains("action=\"/profile\"", "name=\"_csrf\"", "name=\"displayName\"")
+        .contains("name=\"bio\"", "ada@example.com", "2 Mar 2026", ">Writes about engines.<");
   }
 
   private void assertForm(String page, String action, String... fields) throws Exception {
@@ -136,6 +151,13 @@ class TemplateRenderingTest {
       return "error";
     }
 
+    @GetMapping("/preview/profile")
+    String profile(Model model) {
+      model.addAttribute("profile", USERS.get(0));
+      model.addAttribute("profileForm", new ProfileForm("Ada Lovelace", "Writes about engines."));
+      return "account/profile";
+    }
+
     @GetMapping("/preview/{view}")
     String account(
         @PathVariable String view,
@@ -166,4 +188,38 @@ class TemplateRenderingTest {
   record EmailForm(String email) {}
 
   record ResetForm(String token, String password) {}
+
+  record ProfileForm(String displayName, String bio) {}
+
+  record UserRow(
+      UUID id,
+      String username,
+      String email,
+      String displayName,
+      Role role,
+      boolean enabled,
+      boolean emailVerified,
+      Instant createdAt) {}
+
+  record UserPage(List<UserRow> content, int page, int totalPages) {}
+
+  private static final List<UserRow> USERS =
+      List.of(
+          row("ada", "Ada Lovelace", Role.ADMIN, true, true),
+          row("grace", "Grace Hopper", Role.EDITOR, true, true),
+          row("new_reader_with_long_name_123", "A reader", Role.USER, true, false),
+          row("linus", "Linus", Role.AUTHOR, false, true));
+
+  private static UserRow row(
+      String username, String displayName, Role role, boolean enabled, boolean verified) {
+    return new UserRow(
+        UUID.nameUUIDFromBytes(username.getBytes(StandardCharsets.UTF_8)),
+        username,
+        username + "@example.com",
+        displayName,
+        role,
+        enabled,
+        verified,
+        Instant.parse("2026-03-02T12:00:00Z"));
+  }
 }

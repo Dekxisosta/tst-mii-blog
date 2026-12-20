@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Profile', 'profile', ~{::main})}">
+<body>
+  <main id="main" class="container page-narrow">
+    <h1>Profile</h1>
+    <dl class="details">
+      <div><dt>Username</dt><dd th:text="${profile.username}">ada</dd></div>
+      <div><dt>Email</dt><dd th:text="${profile.email}">ada@example.com</dd></div>
+      <div>
+        <dt>Role</dt>
+        <dd th:text="${#strings.capitalize(#strings.toLowerCase(profile.role))}">User</dd>
+      </div>
+      <div>
+        <dt>Member since</dt>
+        <dd th:text="${#temporals.format(profile.createdAt, 'd MMM yyyy')}">1 Jan 2026</dd>
+      </div>
+    </dl>
+    <form class="form" th:action="@{/profile}" th:object="${profileForm}" method="post" novalidate>
+      <div th:replace="~{fragments/form :: errorSummary}"></div>
+      <div th:replace="~{fragments/form :: textField('displayName', 'Display name', 'text', 'name', 'Shown next to your posts and comments.')}"></div>
+      <div th:replace="~{fragments/form :: multilineField('bio', 'Bio', 500, 'Optional, up to 500 characters.')}"></div>
+      <button th:replace="~{fragments/ui :: submitButton('Save profile', 'primary')}"></button>
+    </form>
+  </main>
+</body>
+</html>
