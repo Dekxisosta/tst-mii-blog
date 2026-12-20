@@ -2,8 +2,10 @@ package com.mii.blog.user;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -11,6 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.mii.blog.support.PostgresTest;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -50,8 +54,24 @@ class RegistrationTest extends PostgresTest {
     assertThat(users.findByUsername("reg_new").orElseThrow().getPasswordHash())
         .startsWith("{bcrypt}$2a$12$");
     ArgumentCaptor<SimpleMailMessage> sent = ArgumentCaptor.forClass(SimpleMailMessage.class);
-    verify(mail).send(sent.capture());
+    verify(mail, timeout(5000)).send(sent.capture());
     assertThat(sent.getValue().getText()).contains("/verify-email?token=");
+  }
+
+  @Test
+  void sendsTheMailInTheBackground() throws Exception {
+    CompletableFuture<String> sender = new CompletableFuture<>();
+    doAnswer(
+            call -> {
+              sender.complete(Thread.currentThread().getName());
+              return null;
+            })
+        .when(mail)
+        .send(any(SimpleMailMessage.class));
+
+    register("reg_async", "reg.async@example.com", PASSWORD).andExpect(status().isCreated());
+
+    assertThat(sender.get(5, TimeUnit.SECONDS)).startsWith("mail-");
   }
 
   @Test
@@ -60,12 +80,15 @@ class RegistrationTest extends PostgresTest {
 
     register("reg_nomail", "reg.nomail@example.com", PASSWORD).andExpect(status().isCreated());
 
+    verify(mail, timeout(5000)).send(any(SimpleMailMessage.class));
     assertThat(users.existsByUsername("reg_nomail")).isTrue();
   }
 
   @Test
   void refusesATakenUsernameOrEmailInAnyCase() throws Exception {
     register("reg_taken", "reg.taken@example.com", PASSWORD).andExpect(status().isCreated());
+    // Let it arrive here, not in a later test that expects no mail.
+    verify(mail, timeout(5000)).send(any(SimpleMailMessage.class));
 
     register("REG_TAKEN", "other@example.com", PASSWORD)
         .andExpect(status().isConflict())

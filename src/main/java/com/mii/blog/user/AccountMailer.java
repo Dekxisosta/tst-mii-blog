@@ -1,11 +1,13 @@
 package com.mii.blog.user;
 
+import com.mii.blog.common.config.MailExecutorConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
@@ -31,6 +33,7 @@ class AccountMailer {
     this.from = from;
   }
 
+  @Async(MailExecutorConfig.MAIL_EXECUTOR)
   @TransactionalEventListener
   void sendVerification(VerificationMailRequested event) {
     SimpleMailMessage message = new SimpleMailMessage();
