@@ -15,7 +15,8 @@ record RateLimitProperties(
     @NotNull @Valid Rule login,
     @NotNull @Valid Rule register,
     @NotNull @Valid Rule forgotPassword,
-    @NotNull @Valid Rule resetPassword) {
+    @NotNull @Valid Rule resetPassword,
+    @NotNull @Valid Rule forgotPasswordEmail) {
 
   /** {@code capacity} requests at once, refilled evenly over {@code period}. */
   record Rule(@Positive int capacity, @NotNull Duration period) {}
@@ -26,6 +27,7 @@ record RateLimitProperties(
       case REGISTER -> register;
       case FORGOT_PASSWORD -> forgotPassword;
       case RESET_PASSWORD -> resetPassword;
+      case FORGOT_PASSWORD_EMAIL -> forgotPasswordEmail;
     };
   }
 }

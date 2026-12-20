@@ -1,6 +1,7 @@
 package com.mii.blog.user;
 
 import com.mii.blog.common.config.MailExecutorConfig;
+import com.mii.blog.security.RateLimiter;
 import com.mii.blog.security.TokenService;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -26,6 +27,7 @@ public class PasswordResetService {
   private final ApplicationEventPublisher events;
   private final TransactionTemplate transaction;
   private final TaskExecutor background;
+  private final RateLimiter limiter;
 
   PasswordResetService(
       VerificationTokenService tokens,
@@ -34,7 +36,9 @@ public class PasswordResetService {
       TokenService signIns,
       ApplicationEventPublisher events,
       TransactionTemplate transaction,
-      @Qualifier(MailExecutorConfig.MAIL_EXECUTOR) TaskExecutor background) {
+      @Qualifier(MailExecutorConfig.MAIL_EXECUTOR) TaskExecutor background,
+      RateLimiter limiter) {
+    this.limiter = limiter;
     this.tokens = tokens;
     this.users = users;
     this.passwords = passwords;
@@ -49,6 +53,8 @@ public class PasswordResetService {
    * account happens in the background, so the caller's answer takes the same time either way.
    */
   public void requestReset(String email) {
+    // Counted whether or not the address is registered, so the 429 tells nothing.
+    limiter.checkEmail(User.normalize(email));
     background.execute(() -> {
       try {
         transaction.executeWithoutResult(status -> mailLink(email));

@@ -75,3 +75,7 @@ mii:
       reset-password:
         capacity: 10
         period: 15m
+      # Per account email, on top of the limit per address.
+      forgot-password-email:
+        capacity: 3
+        period: 1h

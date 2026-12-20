@@ -25,7 +25,8 @@ import org.springframework.test.web.servlet.ResultActions;
       "mii.security.rate-limit.login.capacity=2",
       "mii.security.rate-limit.register.capacity=2",
       "mii.security.rate-limit.forgot-password.capacity=2",
-      "mii.security.rate-limit.reset-password.capacity=2"
+      "mii.security.rate-limit.reset-password.capacity=2",
+      "mii.security.rate-limit.forgot-password-email.capacity=2"
     })
 @AutoConfigureMockMvc
 class RateLimitTest extends PostgresTest {
@@ -59,7 +60,8 @@ class RateLimitTest extends PostgresTest {
         .andExpect(status().isTooManyRequests())
         .andExpect(header().exists("Retry-After"))
         .andExpect(jsonPath("$.type").value("urn:mii:problem:rate-limited"));
-    api(endpoint, body, address + "0")
+    // Another email too: resets are also limited per email.
+    api(endpoint, body.replace("nobody.rl@", "other.rl@"), address + "0")
         .andExpect(r -> assertThat(r.getResponse().getStatus()).isNotEqualTo(429));
   }
 
@@ -72,6 +74,18 @@ class RateLimitTest extends PostgresTest {
     webLogin("10.1.0.5")
         .andExpect(redirectedUrl("/login?error=limited"))
         .andExpect(header().exists("Retry-After"));
+  }
+
+  @Test
+  void limitsResetMailsPerEmailFromAnyAddress() throws Exception {
+    String body = "{\"email\":\"Flooded@example.com\"}";
+    api("forgot-password", body, "10.1.1.1").andExpect(status().isAccepted());
+    api("forgot-password", body.toLowerCase(), "10.1.1.2").andExpect(status().isAccepted());
+
+    api("forgot-password", body, "10.1.1.3")
+        .andExpect(status().isTooManyRequests())
+        .andExpect(header().exists("Retry-After"))
+        .andExpect(jsonPath("$.type").value("urn:mii:problem:rate-limited"));
   }
 
   @Test

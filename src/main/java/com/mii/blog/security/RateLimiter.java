@@ -45,6 +45,14 @@ public class RateLimiter {
     consume(limit, clientKey(request.getRemoteAddr()));
   }
 
+  /**
+   * Counts one mail request for an address, registered or not. Only a hash of it is kept. Pass the
+   * address normalized.
+   */
+  public void checkEmail(String email) {
+    consume(RateLimit.FORGOT_PASSWORD_EMAIL, OpaqueTokens.hash(email));
+  }
+
   private void consume(RateLimit limit, String key) {
     RateLimitProperties.Rule rule = properties.rule(limit);
     Bucket bucket =

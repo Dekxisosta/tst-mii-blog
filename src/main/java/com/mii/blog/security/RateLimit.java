@@ -5,5 +5,7 @@ public enum RateLimit {
   LOGIN,
   REGISTER,
   FORGOT_PASSWORD,
-  RESET_PASSWORD
+  RESET_PASSWORD,
+  /** Per account email rather than per client, so that nobody's inbox can be flooded. */
+  FORGOT_PASSWORD_EMAIL
 }

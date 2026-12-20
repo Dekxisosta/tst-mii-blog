@@ -18,3 +18,5 @@ mii:
         capacity: 100000
       reset-password:
         capacity: 100000
+      forgot-password-email:
+        capacity: 100000

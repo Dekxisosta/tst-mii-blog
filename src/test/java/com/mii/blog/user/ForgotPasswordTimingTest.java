@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import com.mii.blog.security.RateLimiter;
 import com.mii.blog.security.TokenService;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
@@ -31,7 +32,8 @@ class ForgotPasswordTimingTest {
             mock(TokenService.class),
             mock(ApplicationEventPublisher.class),
             transaction,
-            background);
+            background,
+            mock(RateLimiter.class));
 
     service.requestReset("someone@example.com");
 
