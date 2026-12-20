@@ -38,7 +38,8 @@ objects.
   after a label. Errors on the hidden `token` field and `reject(...)` errors show the message alone.
 - Messages start in lower case when they complete a label ("must not be blank"); the templates add
   the capital where a message is shown alone. The summary follows the order of the labels map, so
-  list the fields there in form order.- Passwords are never written back into the page.
+  list the fields there in form order.
+- Passwords are never written back into the page.
 - `profile`: `username`, `email`, `role` and `createdAt` (`Instant`), as in the API `Profile`.
 
 ## Admin user list
