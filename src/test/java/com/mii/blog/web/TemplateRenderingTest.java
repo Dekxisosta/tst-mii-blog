@@ -147,6 +147,17 @@ class TemplateRenderingTest {
         .contains("<a href=\"#bio\">Bio: must not be blank</a>");
   }
 
+  /** Layout is checked by opening these in a browser at 320 px. */
+  @Test
+  void pagesRenderTheLongestValues() throws Exception {
+    var admin = user("ada").roles("ADMIN");
+    for (String view : List.of("profile", "users", "check-email")) {
+      assertThat(render("long-" + view, get("/preview/long/" + view).with(admin)))
+          .contains(LONGEST.email());
+    }
+    assertThat(LONGEST.email()).hasSize(254);
+  }
+
   private void assertForm(String page, String action, String... fields) throws Exception {
     String html = page(page);
     assertThat(html).contains("action=\"" + action + "\"", "name=\"_csrf\"");
@@ -214,6 +225,17 @@ class TemplateRenderingTest {
       model.addAttribute("roles", Role.values());
       model.addAttribute("successMessage", fail ? null : "Changes saved.");
       return "admin/users";
+    }
+
+    @GetMapping("/preview/long/{view}")
+    String longValues(@PathVariable String view, Model model) {
+      model.addAttribute("email", LONGEST.email());
+      model.addAttribute("profile", LONGEST);
+      model.addAttribute("profileForm", new ProfileForm(LONGEST.displayName(), "b".repeat(500)));
+      model.addAttribute("users", new UserPage(List.of(LONGEST), 0, 1));
+      model.addAttribute("currentUserId", USERS.get(0).id());
+      model.addAttribute("roles", Role.values());
+      return (view.equals("users") ? "admin/" : "account/") + view;
     }
 
     @GetMapping("/preview/{view}")
@@ -286,6 +308,17 @@ class TemplateRenderingTest {
           row("grace", "Grace Hopper", Role.EDITOR, true, true),
           row("new_reader_with_long_name_123", "A reader", Role.USER, true, false),
           row("linus", "Linus", Role.AUTHOR, false, true));
+
+  private static final UserRow LONGEST =
+      new UserRow(
+          UUID.nameUUIDFromBytes("longest".getBytes(StandardCharsets.UTF_8)),
+          "u".repeat(30),
+          "e".repeat(64) + "@" + ("d".repeat(61) + ".").repeat(3) + "com",
+          "N".repeat(80),
+          Role.AUTHOR,
+          true,
+          false,
+          Instant.parse("2026-03-02T12:00:00Z"));
 
   private static UserRow row(
       String username, String displayName, Role role, boolean enabled, boolean verified) {
