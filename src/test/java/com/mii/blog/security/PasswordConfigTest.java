@@ -17,4 +17,13 @@ class PasswordConfigTest {
     assertThat(encoder.matches("correct horse battery", hash)).isTrue();
     assertThat(encoder.matches("wrong horse battery", hash)).isFalse();
   }
+
+  @Test
+  void doesNotAcceptAPasswordThatOnlyStartsRight() {
+    String longest = "x".repeat(72);
+    String hash = encoder.encode(longest);
+
+    assertThat(encoder.matches(longest, hash)).isTrue();
+    assertThat(encoder.matches(longest + "y", hash)).isFalse();
+  }
 }
