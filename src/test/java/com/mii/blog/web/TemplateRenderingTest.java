@@ -18,6 +18,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
@@ -35,7 +37,13 @@ import org.springframework.web.bind.annotation.RequestParam;
  * Renders the templates with sample data. Each page is also written to target/preview, so it can be
  * opened in a browser without running the app.
  */
-@WebMvcTest(controllers = TemplateRenderingTest.PreviewController.class)
+@WebMvcTest(
+    controllers = TemplateRenderingTest.PreviewController.class,
+    // The slice would pick up the token converter, but not the services it needs.
+    excludeFilters =
+        @ComponentScan.Filter(
+            type = FilterType.REGEX,
+            pattern = "com\\.mii\\.blog\\.security\\..*"))
 @Import({TemplateRenderingTest.PreviewController.class, TemplateRenderingTest.OpenSecurity.class})
 class TemplateRenderingTest {
 
