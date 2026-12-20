@@ -12,6 +12,9 @@ logging:
   structured:
     format:
       console: ecs
+server:
+  # TLS ends at the proxy; trust its forwarded headers so that HSTS is sent.
+  forward-headers-strategy: native
 mii:
   site:
     base-url: ${SITE_BASE_URL}
