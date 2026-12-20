@@ -8,6 +8,10 @@ spring:
     port: ${MAIL_PORT:587}
     username: ${MAIL_USERNAME}
     password: ${MAIL_PASSWORD}
+logging:
+  structured:
+    format:
+      console: ecs
 mii:
   site:
     base-url: ${SITE_BASE_URL}

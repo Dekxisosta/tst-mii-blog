@@ -10,6 +10,10 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+logging:
+  # Readable text for local and test; prod switches to JSON (application-prod.yml).
+  pattern:
+    console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %5p [correlationId=%X{correlationId:-}] %logger{39} : %m%n"
 server:
   shutdown: graceful
 management:
