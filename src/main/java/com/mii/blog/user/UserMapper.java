@@ -12,4 +12,6 @@ public interface UserMapper {
   Profile toProfile(User user);
 
   AdminUser toAdminUser(User user);
+
+  PublicProfile toPublicProfile(User user);
 }

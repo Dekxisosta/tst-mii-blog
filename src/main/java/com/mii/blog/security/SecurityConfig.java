@@ -84,6 +84,11 @@ public class SecurityConfig {
                 .hasRole("ADMIN")
                 .requestMatchers("/api/v1/admin/**")
                 .hasRole("EDITOR")
+                // Listed first: "me" would also match the public profile path.
+                .requestMatchers("/api/v1/users/me")
+                .hasRole("USER")
+                .requestMatchers(HttpMethod.GET, "/api/v1/users/*")
+                .permitAll()
                 .anyRequest()
                 .hasRole("USER"))
         .oauth2ResourceServer(o ->

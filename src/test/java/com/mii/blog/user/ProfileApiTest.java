@@ -12,6 +12,7 @@ import com.mii.blog.support.PostgresTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -102,6 +103,34 @@ class ProfileApiTest extends PostgresTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body("Ada", "")))
         .andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void showsAnyoneThePublicProfileWithoutPrivateFields() throws Exception {
+    User user = user("profile_public");
+    user.setBio("<script>alert(1)</script>");
+    users.saveAndFlush(user);
+
+    mvc.perform(get("/api/v1/users/Profile_Public"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.username").value("profile_public"))
+        .andExpect(jsonPath("$.bio").value("<script>alert(1)</script>"))
+        .andExpect(jsonPath("$.createdAt").exists())
+        .andExpect(jsonPath("$.length()").value(4));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"profile_nobody", "profile_new", "profile_off"})
+  void hidesUnknownUnverifiedAndDeactivatedAccounts(String username) throws Exception {
+    User unverified = user("profile_new");
+    unverified.setEmailVerified(false);
+    User deactivated = user("profile_off");
+    deactivated.setEnabled(false);
+    users.flush();
+
+    mvc.perform(get("/api/v1/users/" + username))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.type").value("urn:mii:problem:user-not-found"));
   }
 
   private static String body(String displayName, String bio) {

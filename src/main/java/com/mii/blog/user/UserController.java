@@ -4,6 +4,7 @@ import com.mii.blog.security.AccountPrincipal;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,6 +23,11 @@ class UserController {
   @GetMapping("/me")
   Profile me(@AuthenticationPrincipal AccountPrincipal account) {
     return profiles.find(account.getId());
+  }
+
+  @GetMapping("/{username}")
+  PublicProfile publicProfile(@PathVariable String username) {
+    return profiles.findPublic(username);
   }
 
   @PutMapping("/me")

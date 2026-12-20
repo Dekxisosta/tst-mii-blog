@@ -22,6 +22,19 @@ public class ProfileService {
     return users.findById(id).map(mapper::toProfile).orElseThrow(UserNotFoundException::new);
   }
 
+  /** Unverified and deactivated accounts are answered like unknown ones. */
+  public PublicProfile findPublic(String username) {
+    // PostgreSQL cannot take a NUL character, and no account has one.
+    if (username.indexOf('\0') >= 0) {
+      throw new UserNotFoundException();
+    }
+    return users
+        .findByUsername(User.normalize(username))
+        .filter(user -> user.isEnabled() && user.isEmailVerified())
+        .map(mapper::toPublicProfile)
+        .orElseThrow(UserNotFoundException::new);
+  }
+
   @Transactional
   public Profile update(UUID id, UpdateProfileRequest request) {
     // Locked, because the update writes every column, role and status included.
