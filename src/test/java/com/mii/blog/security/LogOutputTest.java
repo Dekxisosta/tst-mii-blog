@@ -1,6 +1,7 @@
 package com.mii.blog.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -74,7 +75,8 @@ class LogOutputTest extends PostgresTest {
                         .formatted(name, email, PASSWORD)))
         .andExpect(status().isCreated());
     ArgumentCaptor<SimpleMailMessage> sent = ArgumentCaptor.forClass(SimpleMailMessage.class);
-    verify(mail).send(sent.capture());
+    // The mail goes out on a background thread, so wait for it.
+    verify(mail, timeout(5000)).send(sent.capture());
     String verifyToken = tokenIn(sent.getValue().getText());
 
     mvc.perform(apiLogin(email, "wrong horse battery")).andExpect(status().isUnauthorized());
