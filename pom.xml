@@ -22,6 +22,8 @@
 		<bucket4j.version>8.23.0</bucket4j.version>
 		<embedded-postgres.version>2.2.3</embedded-postgres.version>
 		<embedded-postgres-binaries.version>17.12.0</embedded-postgres-binaries.version>
+		<commonmark.version>0.33.0</commonmark.version>
+		<html-sanitizer.version>20261110.1</html-sanitizer.version>
 		<spotless.version>3.12.0</spotless.version>
 		<jacoco.version>0.8.16</jacoco.version>
 		<dependency-check.version>13.1.0</dependency-check.version>
@@ -99,6 +101,31 @@
 			<groupId>org.mapstruct</groupId>
 			<artifactId>mapstruct</artifactId>
 			<version>${mapstruct.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.commonmark</groupId>
+			<artifactId>commonmark</artifactId>
+			<version>${commonmark.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.commonmark</groupId>
+			<artifactId>commonmark-ext-autolink</artifactId>
+			<version>${commonmark.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.commonmark</groupId>
+			<artifactId>commonmark-ext-gfm-strikethrough</artifactId>
+			<version>${commonmark.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.commonmark</groupId>
+			<artifactId>commonmark-ext-gfm-tables</artifactId>
+			<version>${commonmark.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>com.googlecode.owasp-java-html-sanitizer</groupId>
+			<artifactId>owasp-java-html-sanitizer</artifactId>
+			<version>${html-sanitizer.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>org.springdoc</groupId>
@@ -179,6 +206,13 @@
 			<groupId>io.zonky.test</groupId>
 			<artifactId>embedded-postgres</artifactId>
 			<version>${embedded-postgres.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<!-- An HTML5 parser, so tests check what a browser would see in sanitized HTML. -->
+		<dependency>
+			<groupId>org.jsoup</groupId>
+			<artifactId>jsoup</artifactId>
+			<version>1.21.2</version>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>
