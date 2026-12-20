@@ -5,7 +5,8 @@ objects.
 
 ## All pages
 
-- Optional flash attributes `successMessage` and `errorMessage` (String) are shown above the page.
+- Optional flash attributes `successMessage` and `errorMessage` (String) are shown above the page,
+  as wide as its content. For that, `<main>` carries `page-narrow` on narrow pages.
 - The navigation reads the security context: the admin link needs the authority `ROLE_ADMIN`.
   Log out posts to `/logout`.
 - The site name comes from `mii.site.name` (default `mii-blog`).
@@ -34,8 +35,7 @@ objects.
 - Validation errors: return the same view with the `BindingResult`. Field errors appear under the
   field and in a summary; errors added with `reject(...)` appear in the summary only.
 - The summary shows `Label: message` and links to the field, so write messages that read well
-  after a label. Errors on the hidden `token` field and `reject(...)` errors show the message alone.
-- Passwords are never written back into the page.
+  after a label. Errors on the hidden `token` field and `reject(...)` errors show the message alone.- Passwords are never written back into the page.
 - `profile`: `username`, `email`, `role` and `createdAt` (`Instant`), as in the API `Profile`.
 
 ## Admin user list

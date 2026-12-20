@@ -155,7 +155,8 @@ a:hover { color: var(--color-accent-hover); }
 }
 
 main { flex: 1; padding-block: var(--space-7); }
-.page-narrow { max-width: calc(var(--width-form) + 2 * var(--space-4)); }
+/* Messages sit before main, so they take the width of the page that follows. */
+.page-narrow, .flash:has(+ .page-narrow) { max-width: calc(var(--width-form) + 2 * var(--space-4)); }
 
 .site-footer {
   padding-block: var(--space-5);
@@ -171,7 +172,6 @@ main { flex: 1; padding-block: var(--space-7); }
 .hint, .field-error { margin: 0; font-size: var(--text-sm); }
 .hint { color: var(--color-muted); }
 .field-error { color: var(--color-danger); font-weight: 600; }
-
 .input {
   width: 100%;
   min-height: var(--control-height);
