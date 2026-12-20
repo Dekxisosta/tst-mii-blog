@@ -1,4 +1,4 @@
-package com.mii.blog.post;
+package com.mii.blog.common;
 
 import java.text.Normalizer;
 import java.util.Locale;
