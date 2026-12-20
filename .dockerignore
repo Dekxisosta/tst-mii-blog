@@ -1,0 +1,10 @@
+# Send only what the build needs, so local files and secrets stay out.
+*
+!.mvn
+!mvnw
+!pom.xml
+!src
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
