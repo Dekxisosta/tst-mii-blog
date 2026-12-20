@@ -1,13 +1,16 @@
 package com.mii.blog.security;
 
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -25,6 +28,14 @@ class TokenController {
   @PostMapping("/refresh")
   Tokens refresh(@Valid @RequestBody RefreshRequest request) {
     return tokens.refresh(request.refreshToken());
+  }
+
+  @PostMapping("/logout")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void logout(
+      @AuthenticationPrincipal AccountPrincipal account,
+      @Valid @RequestBody RefreshRequest request) {
+    tokens.signOut(account.getId(), request.refreshToken());
   }
 
   @PostMapping("/login")

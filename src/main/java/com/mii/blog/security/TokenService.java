@@ -53,6 +53,21 @@ public class TokenService {
         .orElseThrow(InvalidRefreshTokenException::new);
   }
 
+  /**
+   * Ends the sign-in the token belongs to, if it is the caller's own. Anything else is ignored, so
+   * the answer says nothing about other users' tokens.
+   */
+  @Transactional
+  public void signOut(UUID userId, String refreshToken) {
+    String hash = OpaqueTokens.hash(refreshToken);
+    if (!tokens.findOwner(hash).filter(userId::equals).isPresent()) {
+      return;
+    }
+    users.lockById(userId).orElseThrow();
+    UUID familyId = tokens.findByTokenHash(hash).orElseThrow().getFamilyId();
+    tokens.revokeFamily(familyId, Instant.now());
+  }
+
   private Optional<Tokens> rotate(String hash) {
     UUID userId = tokens.findOwner(hash).orElse(null);
     if (userId == null) {
