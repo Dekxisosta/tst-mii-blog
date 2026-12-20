@@ -24,6 +24,7 @@
 		<embedded-postgres-binaries.version>17.12.0</embedded-postgres-binaries.version>
 		<spotless.version>3.12.0</spotless.version>
 		<jacoco.version>0.8.16</jacoco.version>
+		<dependency-check.version>13.1.0</dependency-check.version>
 	</properties>
 	<dependencyManagement>
 		<dependencies>
@@ -232,6 +233,19 @@
 						<phase>verify</phase>
 					</execution>
 				</executions>
+			</plugin>
+			<!-- Slow and needs the vulnerability database, so CI runs it: ./mvnw dependency-check:check -->
+			<plugin>
+				<groupId>org.owasp</groupId>
+				<artifactId>dependency-check-maven</artifactId>
+				<version>${dependency-check.version}</version>
+				<configuration>
+					<!-- 7.0 is where CVSS "high" starts. -->
+					<failBuildOnCVSS>7</failBuildOnCVSS>
+					<nvdApiKeyEnvironmentVariable>NVD_API_KEY</nvdApiKeyEnvironmentVariable>
+					<!-- OSS Index needs its own account. -->
+					<ossIndexAnalyzerEnabled>false</ossIndexAnalyzerEnabled>
+				</configuration>
 			</plugin>
 			<plugin>
 				<groupId>org.jacoco</groupId>
