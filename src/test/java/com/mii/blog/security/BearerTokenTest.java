@@ -48,7 +48,7 @@ class BearerTokenTest extends PostgresTest {
     mvc.perform(get("/api/v1/probe/me"))
         .andExpect(status().isUnauthorized())
         .andExpect(header().string("WWW-Authenticate", "Bearer"))
-        .andExpect(content().contentType("application/problem+json"))
+        .andExpect(content().contentType("application/problem+json;charset=UTF-8"))
         .andExpect(jsonPath("$.type").value("urn:mii:problem:unauthorized"));
     call("/api/v1/probe/me", "not.a.token")
         .andExpect(status().isUnauthorized())
