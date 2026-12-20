@@ -24,21 +24,23 @@ class AccessTokensTest {
     KeyPair keys = SigningKeys.load("", environment("test"));
     UUID userId = UUID.randomUUID();
 
-    String token = new AccessTokens(config.jwtEncoder(keys), properties).issue(userId);
+    String token = new AccessTokens(config.jwtEncoder(keys), properties).issue(userId, 3);
     Jwt jwt = config.jwtDecoder(keys).decode(token);
 
     assertThat(jwt.getHeaders()).containsEntry("alg", "RS256");
     assertThat(jwt.getSubject()).isEqualTo(userId.toString());
     assertThat(Duration.between(jwt.getIssuedAt(), jwt.getExpiresAt()))
         .isEqualTo(Duration.ofMinutes(15));
-    assertThat(jwt.getClaims()).containsOnlyKeys("iss", "sub", "jti", "iat", "exp");
+    assertThat(jwt.getClaims()).containsOnlyKeys("iss", "sub", "jti", "iat", "exp", "ver");
+    assertThat(jwt.<Long>getClaim("ver")).isEqualTo(3L);
   }
 
   @Test
   void rejectsATokenSignedWithAnotherKey() {
     KeyPair keys = SigningKeys.load("", environment("test"));
     KeyPair other = SigningKeys.load("", environment("test"));
-    String token = new AccessTokens(config.jwtEncoder(other), properties).issue(UUID.randomUUID());
+    String token =
+        new AccessTokens(config.jwtEncoder(other), properties).issue(UUID.randomUUID(), 0);
 
     assertThatThrownBy(() -> config.jwtDecoder(keys).decode(token))
         .isInstanceOf(JwtException.class);

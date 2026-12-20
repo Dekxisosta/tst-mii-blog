@@ -117,6 +117,17 @@ class WebSecurityTest extends PostgresTest {
   }
 
   @Test
+  void endsSessionsFromBeforeAPasswordChange() throws Exception {
+    User user = user("web_pw", Role.USER, true, true);
+    MockHttpSession session = session("web_pw");
+
+    user.changePassword(passwords.encode("another horse battery"));
+    users.saveAndFlush(user);
+
+    mvc.perform(get("/profile").session(session)).andExpect(redirectedUrl("/login"));
+  }
+
+  @Test
   void ignoresTheSessionOnTheApi() throws Exception {
     user("web_apionly", Role.USER, true, true);
 

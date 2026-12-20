@@ -18,6 +18,7 @@ import org.springframework.stereotype.Component;
 class AccessTokens {
 
   static final String ISSUER = "mii-blog";
+  static final String VERSION_CLAIM = "ver";
 
   private final JwtEncoder encoder;
   private final Duration ttl;
@@ -27,12 +28,13 @@ class AccessTokens {
     this.ttl = properties.accessTtl();
   }
 
-  String issue(UUID userId) {
+  String issue(UUID userId, int credentialsVersion) {
     Instant now = Instant.now();
     JwtClaimsSet claims =
         JwtClaimsSet.builder()
             .issuer(ISSUER)
             .subject(userId.toString())
+            .claim(VERSION_CLAIM, credentialsVersion)
             .id(UUID.randomUUID().toString())
             .issuedAt(now)
             .expiresAt(now.plus(ttl))

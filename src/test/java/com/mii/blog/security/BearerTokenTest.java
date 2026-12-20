@@ -38,7 +38,7 @@ class BearerTokenTest extends PostgresTest {
   void identifiesTheCaller() throws Exception {
     User user = user("bearer_ok", Role.USER);
 
-    call("/api/v1/probe/me", tokens.issue(user.getId()))
+    call("/api/v1/probe/me", tokens.issue(user.getId(), 0))
         .andExpect(status().isOk())
         .andExpect(content().string("bearer_ok"));
   }
@@ -58,7 +58,7 @@ class BearerTokenTest extends PostgresTest {
   @Test
   void appliesRoleChangesToTokensAlreadyIssued() throws Exception {
     User user = user("bearer_role", Role.AUTHOR);
-    String token = tokens.issue(user.getId());
+    String token = tokens.issue(user.getId(), 0);
 
     call("/api/v1/probe/editor", token)
         .andExpect(status().isForbidden())
@@ -73,12 +73,24 @@ class BearerTokenTest extends PostgresTest {
   @Test
   void stopsATokenOfADeactivatedAccount() throws Exception {
     User user = user("bearer_off", Role.USER);
-    String token = tokens.issue(user.getId());
+    String token = tokens.issue(user.getId(), 0);
 
     user.setEnabled(false);
     users.saveAndFlush(user);
 
     call("/api/v1/probe/me", token).andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void stopsATokenFromBeforeAPasswordChange() throws Exception {
+    User user = user("bearer_pw", Role.USER);
+    String token = tokens.issue(user.getId(), 0);
+
+    user.changePassword("new-hash");
+    users.saveAndFlush(user);
+
+    call("/api/v1/probe/me", token).andExpect(status().isUnauthorized());
+    call("/api/v1/probe/me", tokens.issue(user.getId(), 1)).andExpect(status().isOk());
   }
 
   private ResultActions call(String path, String token) throws Exception {

@@ -28,7 +28,7 @@ class LogoutTest extends PostgresTest {
 
   @Test
   void revokesTheCallersRefreshToken() throws Exception {
-    Tokens mine = service.signIn(user("out_me"));
+    Tokens mine = service.signIn(user("out_me"), 0);
 
     logout(mine.accessToken(), mine.refreshToken()).andExpect(status().isNoContent());
 
@@ -38,8 +38,8 @@ class LogoutTest extends PostgresTest {
 
   @Test
   void leavesSomeoneElsesTokenAlone() throws Exception {
-    Tokens mine = service.signIn(user("out_thief"));
-    Tokens theirs = service.signIn(user("out_victim"));
+    Tokens mine = service.signIn(user("out_thief"), 0);
+    Tokens theirs = service.signIn(user("out_victim"), 0);
 
     logout(mine.accessToken(), theirs.refreshToken()).andExpect(status().isNoContent());
 

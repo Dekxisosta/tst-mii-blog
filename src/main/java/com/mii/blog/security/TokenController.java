@@ -48,7 +48,7 @@ class TokenController {
                       UsernamePasswordAuthenticationToken.unauthenticated(
                           request.login(), request.password()))
                   .getPrincipal();
-      return tokens.signIn(account.getId());
+      return tokens.signIn(account.getId(), account.getCredentialsVersion());
     } catch (BadCredentialsException e) {
       throw LoginException.invalidCredentials();
     } catch (DisabledException e) {

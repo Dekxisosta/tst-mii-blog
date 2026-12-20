@@ -18,6 +18,8 @@ public final class AccountPrincipal implements UserDetails, CredentialsContainer
   private final String username;
   private final boolean enabled;
   private final boolean emailVerified;
+  // Read together with the password hash, so a sign-in carries the version of what it checked.
+  private final int credentialsVersion;
   private final List<GrantedAuthority> authorities;
   private String passwordHash;
 
@@ -26,12 +28,17 @@ public final class AccountPrincipal implements UserDetails, CredentialsContainer
     this.username = user.getUsername();
     this.enabled = user.isEnabled();
     this.emailVerified = user.isEmailVerified();
+    this.credentialsVersion = user.getCredentialsVersion();
     this.authorities = List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()));
     this.passwordHash = user.getPasswordHash();
   }
 
   public UUID getId() {
     return id;
+  }
+
+  int getCredentialsVersion() {
+    return credentialsVersion;
   }
 
   @Override

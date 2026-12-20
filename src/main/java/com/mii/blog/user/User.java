@@ -7,9 +7,12 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.util.Locale;
+import org.hibernate.annotations.DynamicUpdate;
 
 @Entity
 @Table(name = "users")
+// An update writes only what changed, so it cannot put back an old password or version.
+@DynamicUpdate
 public class User extends BaseEntity {
 
   @Column(nullable = false, length = 30)
@@ -20,6 +23,9 @@ public class User extends BaseEntity {
 
   @Column(nullable = false)
   private String passwordHash;
+
+  @Column(nullable = false)
+  private int credentialsVersion;
 
   @Column(nullable = false, length = 80)
   private String displayName;
@@ -64,8 +70,14 @@ public class User extends BaseEntity {
     return passwordHash;
   }
 
-  public void setPasswordHash(String passwordHash) {
+  /** Sign-ins and access tokens made with an earlier version stop working. */
+  public int getCredentialsVersion() {
+    return credentialsVersion;
+  }
+
+  public void changePassword(String passwordHash) {
     this.passwordHash = passwordHash;
+    this.credentialsVersion++;
   }
 
   public String getDisplayName() {

@@ -38,7 +38,7 @@ class RefreshTokenTest extends PostgresTest {
   @Test
   void rotatesTheTokenWithinItsFamily() throws Exception {
     UUID userId = user();
-    String first = service.signIn(userId).refreshToken();
+    String first = service.signIn(userId, 0).refreshToken();
 
     refresh(first).andExpect(status().isOk()).andExpect(jsonPath("$.refreshToken").isNotEmpty());
 
@@ -52,8 +52,8 @@ class RefreshTokenTest extends PostgresTest {
   @Test
   void revokesTheFamilyWhenARotatedTokenComesBack() throws Exception {
     UUID userId = user();
-    String first = service.signIn(userId).refreshToken();
-    String otherSignIn = service.signIn(userId).refreshToken();
+    String first = service.signIn(userId, 0).refreshToken();
+    String otherSignIn = service.signIn(userId, 0).refreshToken();
     String second = service.refresh(first).refreshToken();
 
     refresh(first)
@@ -77,7 +77,7 @@ class RefreshTokenTest extends PostgresTest {
     refresh("expired-" + userId).andExpect(status().isUnauthorized());
     refresh("unknown").andExpect(status().isUnauthorized());
 
-    String token = service.signIn(userId).refreshToken();
+    String token = service.signIn(userId, 0).refreshToken();
     User user = users.findById(userId).orElseThrow();
     user.setEnabled(false);
     users.saveAndFlush(user);
@@ -90,7 +90,7 @@ class RefreshTokenTest extends PostgresTest {
   @RepeatedTest(5)
   void letsOnlyOneOfTwoConcurrentRefreshesWinAndThenEndsTheFamily() throws Exception {
     UUID userId = user();
-    String token = service.signIn(userId).refreshToken();
+    String token = service.signIn(userId, 0).refreshToken();
 
     assertThat(concurrently(token, token)).isEqualTo(1);
 
@@ -100,7 +100,7 @@ class RefreshTokenTest extends PostgresTest {
   @RepeatedTest(5)
   void leavesNothingAliveWhenReuseRacesWithARefresh() throws Exception {
     UUID userId = user();
-    String first = service.signIn(userId).refreshToken();
+    String first = service.signIn(userId, 0).refreshToken();
     String second = service.refresh(first).refreshToken();
 
     concurrently(first, second);
@@ -108,6 +108,17 @@ class RefreshTokenTest extends PostgresTest {
     assertThat(live(userId)).isEmpty();
     assertThatThrownBy(() -> service.refresh(second))
         .isInstanceOf(InvalidRefreshTokenException.class);
+  }
+
+  @Test
+  void issuesNothingForAPasswordThatChangedMeanwhile() {
+    UUID userId = user();
+    User user = users.findById(userId).orElseThrow();
+    user.changePassword("new-hash");
+    users.saveAndFlush(user);
+
+    assertThatThrownBy(() -> service.signIn(userId, 0)).isInstanceOf(LoginException.class);
+    assertThat(tokens.findByUserId(userId)).isEmpty();
   }
 
   /** Refreshes both at the same moment and returns how many succeeded. */

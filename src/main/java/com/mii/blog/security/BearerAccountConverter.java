@@ -26,8 +26,15 @@ class BearerAccountConverter implements Converter<Jwt, AbstractAuthenticationTok
     AccountPrincipal account =
         accounts
             .findActive(UUID.fromString(jwt.getSubject()))
+            .filter(found -> isCurrent(jwt, found))
             .orElseThrow(() -> new InvalidBearerTokenException("Account is not active"));
     return UsernamePasswordAuthenticationToken.authenticated(
         account, null, account.getAuthorities());
+  }
+
+  /** A token from before the last password change is refused. */
+  private static boolean isCurrent(Jwt jwt, AccountPrincipal account) {
+    return jwt.getClaim(AccessTokens.VERSION_CLAIM) instanceof Number version
+        && version.intValue() == account.getCredentialsVersion();
   }
 }

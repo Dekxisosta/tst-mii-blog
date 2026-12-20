@@ -34,6 +34,7 @@ class SessionAccountFilter extends OncePerRequestFilter {
         && authentication.getPrincipal() instanceof AccountPrincipal remembered) {
       accounts
           .findActive(remembered.getId())
+          .filter(now -> now.getCredentialsVersion() == remembered.getCredentialsVersion())
           .ifPresentOrElse(SessionAccountFilter::use, () -> end(request));
     }
     chain.doFilter(request, response);

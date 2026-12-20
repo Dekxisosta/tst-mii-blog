@@ -37,10 +37,17 @@ public class TokenService {
     this.refreshTtl = jwt.refreshTtl();
   }
 
-  /** Starts a new family for a user who has just proven their password. */
+  /**
+   * Starts a new family for a user who has just proven their password. The version is the one that
+   * password belonged to: if it has changed meanwhile, nothing is issued.
+   */
   @Transactional
-  public Tokens signIn(UUID userId) {
-    return issue(userId, UUID.randomUUID());
+  public Tokens signIn(UUID userId, int credentialsVersion) {
+    User user = users.lockById(userId).orElseThrow();
+    if (user.getCredentialsVersion() != credentialsVersion) {
+      throw LoginException.invalidCredentials();
+    }
+    return issue(user, UUID.randomUUID());
   }
 
   /**
@@ -88,15 +95,21 @@ public class TokenService {
       return Optional.empty();
     }
     current.revoke(now);
-    return Optional.of(issue(userId, current.getFamilyId()));
+    return Optional.of(issue(user, current.getFamilyId()));
   }
 
-  private Tokens issue(UUID userId, UUID familyId) {
+  private Tokens issue(User user, UUID familyId) {
     String refreshToken = OpaqueTokens.generate();
     tokens.save(
         new RefreshToken(
-            userId, familyId, OpaqueTokens.hash(refreshToken), Instant.now().plus(refreshTtl)));
+            user.getId(),
+            familyId,
+            OpaqueTokens.hash(refreshToken),
+            Instant.now().plus(refreshTtl)));
     return new Tokens(
-        accessTokens.issue(userId), "Bearer", accessTokens.ttlSeconds(), refreshToken);
+        accessTokens.issue(user.getId(), user.getCredentialsVersion()),
+        "Bearer",
+        accessTokens.ttlSeconds(),
+        refreshToken);
   }
 }
