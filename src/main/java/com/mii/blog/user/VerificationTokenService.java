@@ -30,12 +30,18 @@ public class VerificationTokenService {
     return token;
   }
 
-  /** Uses the token up and returns the id of its user. */
+  /**
+   * Uses the token up and returns the id of its user, whose row stays locked until the transaction
+   * ends. The user is locked before the token, the same order as when issuing, so the two cannot
+   * deadlock.
+   */
   public UUID consume(String token, TokenType type) {
     String hash = OpaqueTokens.hash(token);
+    UUID userId = tokens.findOwner(hash).orElseThrow(InvalidTokenException::new);
+    users.lockById(userId).orElseThrow(InvalidTokenException::new);
     if (tokens.use(hash, type, Instant.now()) != 1) {
       throw new InvalidTokenException();
     }
-    return tokens.findByTokenHash(hash).getUserId();
+    return userId;
   }
 }

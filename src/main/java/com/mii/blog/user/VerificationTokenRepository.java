@@ -2,6 +2,7 @@ package com.mii.blog.user;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -12,6 +13,10 @@ interface VerificationTokenRepository extends JpaRepository<VerificationToken, U
   List<VerificationToken> findByUserId(UUID userId);
 
   VerificationToken findByTokenHash(String tokenHash);
+
+  /** Reads only the owner, so that the user can be locked before the token is touched. */
+  @Query("select t.userId from VerificationToken t where t.tokenHash = :tokenHash")
+  Optional<UUID> findOwner(String tokenHash);
 
   /** Checks and uses the token in one statement, so that only one of two requests can win. */
   @Modifying(flushAutomatically = true, clearAutomatically = true)
