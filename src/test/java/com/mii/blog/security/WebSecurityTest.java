@@ -93,7 +93,7 @@ class WebSecurityTest extends PostgresTest {
     mvc.perform(get("/profile").session(editor)).andExpect(status().isOk());
     mvc.perform(get("/admin/users").session(editor)).andExpect(status().isForbidden());
     mvc.perform(get("/actuator/metrics").session(editor)).andExpect(status().isForbidden());
-    mvc.perform(get("/admin/users").session(admin)).andExpect(status().isNotFound());
+    mvc.perform(get("/admin/users").session(admin)).andExpect(status().isOk());
     mvc.perform(get("/actuator/metrics").session(admin)).andExpect(status().isOk());
   }
 
