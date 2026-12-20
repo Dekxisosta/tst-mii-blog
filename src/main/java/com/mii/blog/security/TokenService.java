@@ -75,6 +75,13 @@ public class TokenService {
     tokens.revokeFamily(familyId, Instant.now());
   }
 
+  /** Ends every API sign-in of the user. */
+  @Transactional
+  public void revokeAll(UUID userId) {
+    users.lockById(userId).orElseThrow();
+    tokens.revokeAll(userId, Instant.now());
+  }
+
   private Optional<Tokens> rotate(String hash) {
     UUID userId = tokens.findOwner(hash).orElse(null);
     if (userId == null) {

@@ -15,9 +15,19 @@ class AuthController {
   private final RegistrationService registration;
   private final UserMapper mapper;
 
-  AuthController(RegistrationService registration, UserMapper mapper) {
+  private final PasswordResetService passwordReset;
+
+  AuthController(
+      RegistrationService registration, PasswordResetService passwordReset, UserMapper mapper) {
     this.registration = registration;
+    this.passwordReset = passwordReset;
     this.mapper = mapper;
+  }
+
+  @PostMapping("/reset-password")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+    passwordReset.reset(request.token(), request.password());
   }
 
   @PostMapping("/register")
