@@ -1,0 +1,49 @@
+#!/bin/sh
+# Check a commit message against spec 12.2.
+# Usage: commit-msg <message-file>
+# CI runs this same script through scripts/lint-commits.sh with:
+#   MII_COMMIT_STRICT=1      reject fixup!, squash!, amend! and merge messages
+#   MII_COMMIT_ANY_LENGTH=1  skip the length limit (Dependabot writes its own summaries)
+set -eu
+
+types='feat|fix|refactor|perf|test|docs|build|ci|chore|revert'
+scopes='admin|api|auth|comment|common|db|deps|feed|media|post|search|security|taxonomy|user|web'
+
+# Drop what git drops: comment lines and everything below the scissors line.
+message=$(sed -e '/^# -* >8 -*$/,$d' -e '/^#/d' "$1" | tr -d '\r')
+header=$(printf '%s\n' "$message" | sed -n '/[^[:space:]]/{s/[[:space:]]*$//;p;q;}')
+second=$(printf '%s\n' "$message" | sed -n '/[^[:space:]]/{n;p;q;}')
+
+fail() {
+  {
+    echo "Bad commit message: $1"
+    echo "  $header"
+    echo "Expected: <type>(<scope>): <summary>   (scope is optional)"
+    echo "  types:  $(echo "$types" | tr '|' ' ')"
+    echo "  scopes: $(echo "$scopes" | tr '|' ' ')"
+  } >&2
+  exit 1
+}
+
+# An empty message is left to git, which aborts the commit itself.
+[ -n "$header" ] || exit 0
+
+case "$header" in
+  'fixup! '* | 'squash! '* | 'amend! '* | 'Merge '*)
+    [ "${MII_COMMIT_STRICT:-}" = 1 ] && fail "fold this commit away before review"
+    exit 0
+    ;;
+esac
+
+printf '%s\n' "$header" | grep -Eq "^($types)(\(($scopes)\))?!?: [^ ]" ||
+  fail "unknown type or scope, or the format is wrong"
+
+summary=${header#*: }
+case "$summary" in
+  [[:upper:]]*) fail "the summary must start in lower case" ;;
+  *.) fail "the summary must not end with a period" ;;
+esac
+if [ "${MII_COMMIT_ANY_LENGTH:-}" != 1 ] && [ "${#summary}" -gt 72 ]; then
+  fail "the summary is ${#summary} characters, the limit is 72"
+fi
+[ -z "$second" ] || fail "leave a blank line between the summary and the body"
