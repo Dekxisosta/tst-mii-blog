@@ -18,6 +18,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
   boolean existsByEmail(String email);
 
+  boolean existsByRole(Role role);
+
   /** Locks the user's row until the transaction ends, to serialize changes to their tokens. */
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select u from User u where u.id = :id")

@@ -42,6 +42,12 @@ management:
       exposure:
         include: health,info,metrics,prometheus
 mii:
+  # Creates the first admin at start-up, only while no admin exists.
+  bootstrap:
+    admin:
+      username: ${MII_BOOTSTRAP_ADMIN_USERNAME:}
+      email: ${MII_BOOTSTRAP_ADMIN_EMAIL:}
+      password: ${MII_BOOTSTRAP_ADMIN_PASSWORD:}
   site:
     name: mii-blog
     # Public address, used to build the links in emails.
