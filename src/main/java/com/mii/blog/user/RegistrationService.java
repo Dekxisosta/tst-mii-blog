@@ -1,5 +1,6 @@
 package com.mii.blog.user;
 
+import java.util.UUID;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -45,6 +46,12 @@ public class RegistrationService {
     String token = tokens.issue(user.getId(), TokenType.EMAIL);
     events.publishEvent(new VerificationMailRequested(user.getId(), user.getEmail(), token));
     return user;
+  }
+
+  @Transactional
+  public void verifyEmail(String token) {
+    UUID userId = tokens.consume(token, TokenType.EMAIL);
+    users.findById(userId).orElseThrow().setEmailVerified(true);
   }
 
   private static RuntimeException conflict(DataIntegrityViolationException e) {

@@ -25,4 +25,10 @@ class AuthController {
   Profile register(@Valid @RequestBody RegisterRequest request) {
     return mapper.toProfile(registration.register(request));
   }
+
+  @PostMapping("/verify-email")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
+    registration.verifyEmail(request.token());
+  }
 }

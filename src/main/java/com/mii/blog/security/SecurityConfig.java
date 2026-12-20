@@ -17,7 +17,9 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 @EnableWebSecurity
 public class SecurityConfig {
 
-  private static final String[] PUBLIC_POSTS = {"/api/v1/auth/register"};
+  private static final String[] PUBLIC_POSTS = {
+    "/api/v1/auth/register", "/api/v1/auth/verify-email"
+  };
 
   @Bean
   @Order(1)
