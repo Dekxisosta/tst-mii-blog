@@ -172,6 +172,7 @@ main { flex: 1; padding-block: var(--space-7); }
 .hint, .field-error { margin: 0; font-size: var(--text-sm); }
 .hint { color: var(--color-muted); }
 .field-error { color: var(--color-danger); font-weight: 600; }
+.field-error span { display: block; }
 .input {
   width: 100%;
   min-height: var(--control-height);

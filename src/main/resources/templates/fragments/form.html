@@ -4,18 +4,24 @@
   <!-- Use every fragment here inside a form with th:object. Pass null for unused parameters.
        Do not name a fragment after an HTML tag: the selector would match those tags as well. -->
 
-  <!-- labels maps each visible field to its label. Errors on other fields and on the form itself
-       show the message alone, without a link. -->
+  <!-- labels maps each visible field to its label, in the order of the form: the summary lists the
+       errors in that order. Errors on other fields and on the form itself follow, showing the
+       message alone, without a link. A message shown alone starts with a capital. Several messages
+       for one field are sorted, because validation reports them in no fixed order. -->
   <div th:fragment="errorSummary(labels)" class="alert alert-error" role="alert" tabindex="-1" autofocus
        th:if="${#fields.hasAnyErrors()}">
     <h2>Please check the form</h2>
     <ul>
-      <li th:each="error : ${#fields.detailedErrors()}"
-          th:with="label=${error.fieldName != null ? labels.get(error.fieldName) : null}">
-        <a th:if="${label != null}" th:href="'#' + ${error.fieldName}"
-           th:text="|${label}: ${error.message}|">Field: error</a>
-        <span th:unless="${label != null}" th:text="${error.message}">Form error</span>
-      </li>
+      <th:block th:each="field : ${labels}">
+        <li th:each="message : ${#lists.sort(#fields.errors(field.key))}">
+          <a th:href="'#' + ${field.key}" th:text="|${field.value}: ${message}|">Field: error</a>
+        </li>
+      </th:block>
+      <th:block th:each="error : ${#fields.detailedErrors()}">
+        <li th:if="${error.fieldName == null or !labels.containsKey(error.fieldName)}">
+          <span th:text="${#strings.capitalize(error.message)}">Form error</span>
+        </li>
+      </th:block>
     </ul>
   </div>
 
@@ -25,8 +31,10 @@
     <p class="hint" th:if="${hint}" th:id="${name + '-hint'}" th:text="${hint}">Hint</p>
     <input class="input" th:type="${type}" th:field="*{__${name}__}" th:autocomplete="${autocomplete}" required
            th:attr="aria-invalid=${invalid} ? 'true', aria-describedby=${hint != null ? name + '-hint' + (invalid ? ' ' + name + '-error' : '') : (invalid ? name + '-error' : null)}">
-    <p class="field-error" th:if="${invalid}" th:id="${name + '-error'}"
-       th:text="${#strings.listJoin(#fields.errors(name), '. ')}">Error</p>
+    <p class="field-error" th:if="${invalid}" th:id="${name + '-error'}">
+      <span th:each="message : ${#lists.sort(#fields.errors(name))}"
+            th:text="${#strings.capitalize(message)}">Error</span>
+    </p>
   </div>
 
   <!-- A static type="password" keeps the value from being written back into the page. -->
@@ -36,8 +44,10 @@
     <p class="hint" th:if="${hint}" th:id="${name + '-hint'}" th:text="${hint}">Hint</p>
     <input class="input" type="password" th:field="*{__${name}__}" th:autocomplete="${autocomplete}" required
            th:attr="aria-invalid=${invalid} ? 'true', aria-describedby=${hint != null ? name + '-hint' + (invalid ? ' ' + name + '-error' : '') : (invalid ? name + '-error' : null)}">
-    <p class="field-error" th:if="${invalid}" th:id="${name + '-error'}"
-       th:text="${#strings.listJoin(#fields.errors(name), '. ')}">Error</p>
+    <p class="field-error" th:if="${invalid}" th:id="${name + '-error'}">
+      <span th:each="message : ${#lists.sort(#fields.errors(name))}"
+            th:text="${#strings.capitalize(message)}">Error</span>
+    </p>
   </div>
 
   <div th:fragment="multilineField(name, label, maxlength, hint)" class="field"
@@ -46,8 +56,10 @@
     <p class="hint" th:if="${hint}" th:id="${name + '-hint'}" th:text="${hint}">Hint</p>
     <textarea class="input" th:field="*{__${name}__}" th:maxlength="${maxlength}"
               th:attr="aria-invalid=${invalid} ? 'true', aria-describedby=${hint != null ? name + '-hint' + (invalid ? ' ' + name + '-error' : '') : (invalid ? name + '-error' : null)}"></textarea>
-    <p class="field-error" th:if="${invalid}" th:id="${name + '-error'}"
-       th:text="${#strings.listJoin(#fields.errors(name), '. ')}">Error</p>
+    <p class="field-error" th:if="${invalid}" th:id="${name + '-error'}">
+      <span th:each="message : ${#lists.sort(#fields.errors(name))}"
+            th:text="${#strings.capitalize(message)}">Error</span>
+    </p>
   </div>
 </body>
 </html>

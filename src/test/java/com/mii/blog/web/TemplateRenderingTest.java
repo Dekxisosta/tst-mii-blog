@@ -136,7 +136,7 @@ class TemplateRenderingTest {
         .contains("<span>Registration is closed</span>");
     assertThat(render("reset-password-errors", get("/preview/reset-password?errors=true")))
         .contains("<a href=\"#password\">New password: must not be blank</a>")
-        .contains("<span>must not be blank</span>")
+        .contains("<span>Must not be blank</span>")
         .doesNotContain("href=\"#token\"");
     assertThat(render("forgot-password-errors", get("/preview/forgot-password?errors=true")))
         .contains("<a href=\"#email\">Email: must not be blank</a>");
@@ -146,6 +146,19 @@ class TemplateRenderingTest {
                 get("/preview/profile?errors=true").with(user("ada").roles("USER"))))
         .contains("<a href=\"#displayName\">Display name: must not be blank</a>")
         .contains("<a href=\"#bio\">Bio: must not be blank</a>");
+  }
+
+  @Test
+  void errorsFollowTheFormAndStartWithACapitalWhenAlone() throws Exception {
+    String html =
+        render(
+            "profile-errors", get("/preview/profile?errors=true").with(user("ada").roles("USER")));
+
+    // The preview rejects bio first.
+    assertThat(html.indexOf("Display name: must not be blank"))
+        .isPositive()
+        .isLessThan(html.indexOf("Bio: must not be blank"));
+    assertThat(html).contains(">Must not be blank</span>");
   }
 
   @Test
@@ -220,7 +233,7 @@ class TemplateRenderingTest {
       var form = new ProfileForm("Ada Lovelace", "Writes about engines.");
       model.addAttribute("profileForm", form);
       if (errors) {
-        blank(model, "profileForm", form, "displayName", "bio");
+        blank(model, "profileForm", form, "bio", "displayName");
       }
       return "account/profile";
     }
