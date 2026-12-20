@@ -1,0 +1,72 @@
+#!/bin/sh
+# Spec 12.6: secret scan of the staged changes and Spotless format check.
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+
+staged=$(git -c core.quotePath=false diff --cached --name-only --no-renames --diff-filter=ACM)
+[ -n "$staged" ] || exit 0
+
+# Credentials with a recognisable shape, in any file.
+known='-----BEGIN [A-Z ]*PRIVATE KEY'
+known="$known|AKIA[0-9A-Z]{16}"
+known="$known|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{50}"
+known="$known|xox[abprs]-[A-Za-z0-9-]{10}|sk_live_[A-Za-z0-9]{20}|AIza[0-9A-Za-z_-]{35}"
+known="$known|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"
+# A literal value given to a password, secret, token or key in configuration.
+assigned="(password|passwd|secret|token|api[_-]?key|private[_-]?key)[\"']?[[:space:]]*[:=]"
+assigned="$assigned[[:space:]]*[\"']?[^\"' \$<{][^\"' ]{7,}"
+
+added_lines() {
+  git --literal-pathspecs diff --cached -U0 --no-ext-diff --no-color --no-renames -- "$1" |
+    sed -n '/^@@/,$s/^+//p' |
+    grep -v 'gitleaks:allow' || true
+}
+
+# Prints file names only, so a secret never reaches the terminal or a log.
+scan_builtin() {
+  echo "$staged" | {
+    found=0
+    while IFS= read -r file; do
+      if added_lines "$file" | grep -Eq -e "$known"; then
+        echo "Possible secret in $file" >&2
+        found=1
+        continue
+      fi
+      case "$file" in
+        src/test/* | *.example) ;;
+        *.yml | *.yaml | *.properties | *.env | *.conf | *.sh)
+          if added_lines "$file" | grep -Eiv 'change-?me|example|placeholder' |
+            grep -Eiq -e "$assigned"; then
+            echo "Possible hard-coded credential in $file" >&2
+            found=1
+          fi
+          ;;
+      esac
+    done
+    exit $found
+  }
+}
+
+# .env files are never committed, whatever they contain (spec 12.4).
+if echo "$staged" | grep -E '(^|/)\.env(\..*)?$' | grep -Ev '(^|/)\.env\.example$' >&2; then
+  echo "Do not commit .env files. Unstage with: git restore --staged <file>" >&2
+  exit 1
+fi
+
+if [ -z "${MII_HOOKS_NO_GITLEAKS:-}" ] && command -v gitleaks >/dev/null 2>&1; then
+  if gitleaks git --help >/dev/null 2>&1; then
+    gitleaks git --pre-commit --staged --redact --no-banner
+  else
+    gitleaks protect --staged --redact --no-banner # before 8.19
+  fi
+elif ! scan_builtin; then
+  echo "Commit blocked. For a false positive, add gitleaks:allow in a comment on that line." >&2
+  exit 1
+fi
+
+if echo "$staged" | grep -Eq '\.java$|^pom\.xml$'; then
+  if ! ./mvnw -q spotless:check; then
+    echo "Format check failed. Fix with: scripts/lint.sh --fix, then stage the changes." >&2
+    exit 1
+  fi
+fi
