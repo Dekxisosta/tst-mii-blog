@@ -10,4 +10,6 @@ import org.mapstruct.ReportingPolicy;
 public interface UserMapper {
 
   Profile toProfile(User user);
+
+  AdminUser toAdminUser(User user);
 }
