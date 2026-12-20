@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @SpringBootTest(
     properties = {
       "mii.security.rate-limit.register.capacity=1",
+      "mii.security.rate-limit.reset-password.capacity=1",
       "mii.security.rate-limit.forgot-password.capacity=1",
       "mii.security.rate-limit.forgot-password-email.capacity=1"
     })
@@ -55,6 +56,16 @@ class FormRateLimitTest extends PostgresTest {
     send(attempt, "10.2.0.3").andExpect(status().is3xxRedirection());
 
     expectLimited(send(attempt, "10.2.0.4"));
+  }
+
+  @Test
+  void limitsPasswordResets() throws Exception {
+    MockHttpServletRequestBuilder attempt =
+        post("/reset-password").param("token", "nonsense").param("password", "short");
+
+    send(attempt, "10.2.0.5").andExpect(status().isOk());
+
+    expectLimited(send(attempt, "10.2.0.5"));
   }
 
   private ResultActions send(MockHttpServletRequestBuilder request, String address)
