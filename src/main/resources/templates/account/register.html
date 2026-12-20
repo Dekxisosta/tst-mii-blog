@@ -5,7 +5,7 @@
   <main id="main" class="container page-narrow">
     <h1>Create account</h1>
     <form class="form" th:action="@{/register}" th:object="${registerForm}" method="post" novalidate>
-      <div th:replace="~{fragments/form :: errorSummary}"></div>
+      <div th:replace="~{fragments/form :: errorSummary(${ {'username': 'Username', 'email': 'Email', 'password': 'Password'} })}"></div>
       <div th:replace="~{fragments/form :: textField('username', 'Username', 'text', 'username', '3 to 30 letters, digits, underscores or hyphens.')}"></div>
       <div th:replace="~{fragments/form :: textField('email', 'Email', 'email', 'email', null)}"></div>
       <div th:replace="~{fragments/form :: passwordField('password', 'Password', 'new-password', 'At least 12 characters.')}"></div>

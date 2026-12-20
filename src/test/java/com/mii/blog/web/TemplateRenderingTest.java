@@ -127,6 +127,26 @@ class TemplateRenderingTest {
         .doesNotContain("<table", "class=\"alert");
   }
 
+  @Test
+  void errorSummaryNamesTheFieldAndLinksToIt() throws Exception {
+    assertThat(render("register-errors", get("/preview/register?fail=true")))
+        .contains("<a href=\"#username\">Username: This username is taken</a>")
+        .contains("<a href=\"#password\">Password: Use at least 12 characters</a>")
+        .contains("<span>Registration is closed</span>");
+    assertThat(render("reset-password-errors", get("/preview/reset-password?errors=true")))
+        .contains("<a href=\"#password\">New password: must not be blank</a>")
+        .contains("<span>must not be blank</span>")
+        .doesNotContain("href=\"#token\"");
+    assertThat(render("forgot-password-errors", get("/preview/forgot-password?errors=true")))
+        .contains("<a href=\"#email\">Email: must not be blank</a>");
+    assertThat(
+            render(
+                "profile-errors",
+                get("/preview/profile?errors=true").with(user("ada").roles("USER"))))
+        .contains("<a href=\"#displayName\">Display name: must not be blank</a>")
+        .contains("<a href=\"#bio\">Bio: must not be blank</a>");
+  }
+
   private void assertForm(String page, String action, String... fields) throws Exception {
     String html = page(page);
     assertThat(html).contains("action=\"" + action + "\"", "name=\"_csrf\"");
@@ -177,9 +197,13 @@ class TemplateRenderingTest {
     }
 
     @GetMapping("/preview/profile")
-    String profile(Model model) {
+    String profile(@RequestParam(defaultValue = "false") boolean errors, Model model) {
       model.addAttribute("profile", USERS.get(0));
-      model.addAttribute("profileForm", new ProfileForm("Ada Lovelace", "Writes about engines."));
+      var form = new ProfileForm("Ada Lovelace", "Writes about engines.");
+      model.addAttribute("profileForm", form);
+      if (errors) {
+        blank(model, "profileForm", form, "displayName", "bio");
+      }
       return "account/profile";
     }
 
@@ -196,6 +220,7 @@ class TemplateRenderingTest {
     String account(
         @PathVariable String view,
         @RequestParam(defaultValue = "false") boolean fail,
+        @RequestParam(defaultValue = "false") boolean errors,
         Model model) {
       model.addAttribute("email", "ada@example.com");
       model.addAttribute("verified", !fail);
@@ -206,12 +231,30 @@ class TemplateRenderingTest {
       var register = new RegisterForm(fail ? "ada" : "", "", fail ? "hunter2" : "");
       model.addAttribute("registerForm", register);
       if (fail) {
-        var errors = new BeanPropertyBindingResult(register, "registerForm");
-        errors.rejectValue("username", "taken", "This username is taken");
-        errors.rejectValue("password", "short", "Use at least 12 characters");
-        model.addAttribute(BindingResult.MODEL_KEY_PREFIX + "registerForm", errors);
+        var result = new BeanPropertyBindingResult(register, "registerForm");
+        result.rejectValue("username", "taken", "This username is taken");
+        result.rejectValue("password", "short", "Use at least 12 characters");
+        result.reject("closed", "Registration is closed");
+        model.addAttribute(BindingResult.MODEL_KEY_PREFIX + "registerForm", result);
+      }
+      if (errors) {
+        blank(
+            model,
+            "resetPasswordForm",
+            model.getAttribute("resetPasswordForm"),
+            "token",
+            "password");
+        blank(model, "forgotPasswordForm", model.getAttribute("forgotPasswordForm"), "email");
       }
       return "account/" + view;
+    }
+
+    private static void blank(Model model, String name, Object form, String... fields) {
+      var result = new BeanPropertyBindingResult(form, name);
+      for (String field : fields) {
+        result.rejectValue(field, "blank", "must not be blank");
+      }
+      model.addAttribute(BindingResult.MODEL_KEY_PREFIX + name, result);
     }
   }
 

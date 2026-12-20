@@ -17,7 +17,7 @@
       </div>
     </dl>
     <form class="form" th:action="@{/profile}" th:object="${profileForm}" method="post" novalidate>
-      <div th:replace="~{fragments/form :: errorSummary}"></div>
+      <div th:replace="~{fragments/form :: errorSummary(${ {'displayName': 'Display name', 'bio': 'Bio'} })}"></div>
       <div th:replace="~{fragments/form :: textField('displayName', 'Display name', 'text', 'name', 'Shown next to your posts and comments.')}"></div>
       <div th:replace="~{fragments/form :: multilineField('bio', 'Bio', 500, 'Optional, up to 500 characters.')}"></div>
       <button th:replace="~{fragments/ui :: submitButton('Save profile', 'primary')}"></button>

@@ -33,6 +33,8 @@ objects.
   `loginError`, `?error` shows a generic message. `?logout` shows a confirmation.
 - Validation errors: return the same view with the `BindingResult`. Field errors appear under the
   field and in a summary; errors added with `reject(...)` appear in the summary only.
+- The summary shows `Label: message` and links to the field, so write messages that read well
+  after a label. Errors on the hidden `token` field and `reject(...)` errors show the message alone.
 - Passwords are never written back into the page.
 - `profile`: `username`, `email`, `role` and `createdAt` (`Instant`), as in the API `Profile`.
 
