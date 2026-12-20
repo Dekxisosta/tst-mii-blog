@@ -43,3 +43,5 @@ mii:
     jwt:
       access-ttl: 15m
       refresh-ttl: 7d
+      # RSA PKCS#8 PEM. Without it, local and test use a temporary key.
+      private-key: ${MII_JWT_PRIVATE_KEY:}
