@@ -87,7 +87,7 @@ public class SecurityConfig {
                 // Listed first: "me" would also match the public profile path.
                 .requestMatchers("/api/v1/users/me")
                 .hasRole("USER")
-                .requestMatchers(HttpMethod.GET, "/api/v1/users/*")
+                .requestMatchers(HttpMethod.GET, "/api/v1/users/*", "/api/v1/categories")
                 .permitAll()
                 .anyRequest()
                 .hasRole("USER"))
