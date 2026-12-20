@@ -40,11 +40,12 @@ class ForgotPasswordPageController {
       BindingResult errors,
       HttpServletRequest request,
       HttpServletResponse response) {
+    if (errors.hasErrors()) {
+      return VIEW;
+    }
     try {
+      // After validation, as in the API, so that typing mistakes do not use up the limit.
       limiter.check(RateLimit.FORGOT_PASSWORD, request);
-      if (errors.hasErrors()) {
-        return VIEW;
-      }
       // Also limited per email, registered or not, so neither answer tells which it is.
       passwordReset.requestReset(form.email());
     } catch (TooManyRequestsException e) {

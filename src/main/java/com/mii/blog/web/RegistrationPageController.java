@@ -49,17 +49,16 @@ class RegistrationPageController {
       RedirectAttributes redirect,
       HttpServletRequest request,
       HttpServletResponse response) {
-    try {
-      limiter.check(RateLimit.REGISTER, request);
-    } catch (TooManyRequestsException e) {
-      FormLimits.reject(e, errors, response);
-      return VIEW;
-    }
     if (errors.hasErrors()) {
       return VIEW;
     }
     try {
+      // After validation, as in the API, so that typing mistakes do not use up the limit.
+      limiter.check(RateLimit.REGISTER, request);
       registration.register(form);
+    } catch (TooManyRequestsException e) {
+      FormLimits.reject(e, errors, response);
+      return VIEW;
     } catch (UsernameTakenException e) {
       errors.rejectValue("username", e.getSlug(), e.getMessage());
       return VIEW;

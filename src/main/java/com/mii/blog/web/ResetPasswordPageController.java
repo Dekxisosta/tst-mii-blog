@@ -51,12 +51,6 @@ class ResetPasswordPageController {
       HttpServletRequest request,
       HttpServletResponse response)
       throws ServletException {
-    try {
-      limiter.check(RateLimit.RESET_PASSWORD, request);
-    } catch (TooManyRequestsException e) {
-      FormLimits.reject(e, errors, response);
-      return VIEW;
-    }
     // The token field is hidden, so a fault in it cannot be corrected on the form.
     if (errors.hasFieldErrors("token")) {
       return invalidLink(model);
@@ -65,7 +59,12 @@ class ResetPasswordPageController {
       return VIEW;
     }
     try {
+      // After validation, as in the API, so that typing mistakes do not use up the limit.
+      limiter.check(RateLimit.RESET_PASSWORD, request);
       passwordReset.reset(form.token(), form.password());
+    } catch (TooManyRequestsException e) {
+      FormLimits.reject(e, errors, response);
+      return VIEW;
     } catch (InvalidTokenException e) {
       return invalidLink(model);
     }
