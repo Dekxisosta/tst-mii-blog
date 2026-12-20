@@ -18,6 +18,43 @@ The spec in `docs/spec` decides; this file fixes what it leaves open.
 - `audit_log` is created in M1 for role and status changes, because section 8 requires it. The viewer is M5.
 - The JWT key comes from configuration. Without one, `local` and `test` generate a temporary key; `prod` refuses to start.
 
+## Data model beyond spec 6.2
+
+- `users.credentials_version` (integer, starts at 0): goes up on a password reset and on deactivation. Access tokens (claim `ver`) and web sessions carry the version they were made with and are refused once it differs.
+- `refresh_tokens.family_id` (uuid): one sign-in. Every rotation stays in the family; a revoked token that is presented again ends the whole family, as does logout.
+- `login_attempts` (`account_key` primary key, `attempts`, `locked_until`, `created_at`, `updated_at`): the lockout counters. The key is a SHA-256 hash, so no login name or email is stored.
+
+## Lockout
+
+- 5 consecutive failed logins lock for 15 minutes (`mii.security.lockout.*`), on API and web together. While locked, the right password is refused too; further attempts do not extend the lock.
+- A known account has one counter for username and email. Unknown logins are counted and locked the same way, so a lock does not show that an account exists.
+- The attempt is counted before the password is checked, so parallel guesses cannot all pass.
+- A right password (also of an unverified or deactivated account) and a password reset clear the counter. Counters untouched for a day are deleted.
+- The API answers 429 `account-locked` with `Retry-After`; the web form goes to `/login?error=locked`.
+
+## Rate limits
+
+Per client address, on API and web together, as `capacity` requests refilled over `period` (`mii.security.rate-limit.*`):
+
+| Limit | Default |
+| --- | --- |
+| login | 10 per 1 minute |
+| register | 5 per 1 hour |
+| forgot-password | 5 per 15 minutes |
+| reset-password | 10 per 15 minutes |
+| forgot-password-email (per account email, any address, registered or not) | 3 per 1 hour |
+
+- The API answers 429 `rate-limited` with `Retry-After`; the web login goes to `/login?error=limited`. The other web forms call `RateLimiter.check` themselves.
+- Buckets are held in memory by each instance, at most `max-entries` (100000) per limit. IPv6 addresses count per /64.
+- `X-Forwarded-For` is ignored, except in `prod`, where it is believed only from internal proxies.
+
+## Admin
+
+- `/api/v1/admin/users` and below need ADMIN; the rest of `/api/v1/admin/**` needs EDITOR. Both are refused before the input is checked.
+- The user list sorts by `username` (default), `email`, `role`, `enabled` or `createdAt`, optionally followed by `,asc` or `,desc`; 20 per page unless `size` says otherwise.
+- A deactivation also ends web sessions and access tokens for good: activating the account again does not bring them back.
+- `audit_log.action` is one of `USER_ROLE_CHANGED_TO_USER`, `USER_ROLE_CHANGED_TO_AUTHOR`, `USER_ROLE_CHANGED_TO_EDITOR`, `USER_ROLE_CHANGED_TO_ADMIN`, `USER_ACTIVATED`, `USER_DEACTIVATED`, with `target_type` `USER`. A change that changes nothing writes no entry.
+
 ## REST API (base `/api/v1`)
 
 | Endpoint | Request | Success |
