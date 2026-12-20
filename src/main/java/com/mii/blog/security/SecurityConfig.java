@@ -79,6 +79,11 @@ public class SecurityConfig {
         .authorizeHttpRequests(a ->
             a.requestMatchers(HttpMethod.POST, PUBLIC_POSTS)
                 .permitAll()
+                // Refused here, before any input is looked at; the services check again.
+                .requestMatchers("/api/v1/admin/users/**")
+                .hasRole("ADMIN")
+                .requestMatchers("/api/v1/admin/**")
+                .hasRole("EDITOR")
                 .anyRequest()
                 .hasRole("USER"))
         .oauth2ResourceServer(o ->
