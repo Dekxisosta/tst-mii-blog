@@ -63,6 +63,26 @@ class AccessTokenRejectionTest extends PostgresTest {
   }
 
   @Test
+  void refusesATokenWithoutTheCredentialsVersion() throws Exception {
+    UUID user = user("tok_nover");
+    Instant now = Instant.now();
+
+    refusedByApi(signed(user.toString(), ISSUER, now, now.plusSeconds(600), null));
+  }
+
+  @Test
+  void refusesATokenFromBeforeAPasswordChange() throws Exception {
+    UUID user = user("tok_oldpw");
+    Instant now = Instant.now();
+    String token = signed(user.toString(), ISSUER, now, now.plusSeconds(600));
+    User account = users.findById(user).orElseThrow();
+    account.changePassword("another-hash");
+    users.saveAndFlush(account);
+
+    refusedByApi(token);
+  }
+
+  @Test
   void refusesAnExpiredToken() throws Exception {
     UUID user = user("tok_expired");
     Instant past = Instant.now().minusSeconds(3600);
@@ -130,6 +150,17 @@ class AccessTokenRejectionTest extends PostgresTest {
         .andExpect(jsonPath("$.type").value("urn:mii:problem:unauthorized"));
   }
 
+  /**
+   * The decoder only checks the token itself; the account's credentials version is checked by the
+   * API.
+   */
+  private void refusedByApi(String token) throws Exception {
+    logout(token)
+        .andExpect(status().isUnauthorized())
+        .andExpect(header().string("WWW-Authenticate", "Bearer"))
+        .andExpect(jsonPath("$.type").value("urn:mii:problem:unauthorized"));
+  }
+
   private ResultActions logout(String token) throws Exception {
     return mvc.perform(
         post("/api/v1/auth/logout")
@@ -138,17 +169,26 @@ class AccessTokenRejectionTest extends PostgresTest {
             .content("{\"refreshToken\":\"not-a-real-token\"}"));
   }
 
+  /** A token for a new account, whose credentials version is 0. */
   private String signed(String subject, String issuer, Instant issuedAt, Instant expiresAt) {
-    JwtClaimsSet claims =
+    return signed(subject, issuer, issuedAt, expiresAt, 0);
+  }
+
+  /** A null version leaves the claim out, as a token issued before the claim existed would. */
+  private String signed(
+      String subject, String issuer, Instant issuedAt, Instant expiresAt, Integer version) {
+    JwtClaimsSet.Builder claims =
         JwtClaimsSet.builder()
             .issuer(issuer)
             .subject(subject)
             .id(UUID.randomUUID().toString())
             .issuedAt(issuedAt)
-            .expiresAt(expiresAt)
-            .build();
+            .expiresAt(expiresAt);
+    if (version != null) {
+      claims.claim(AccessTokens.VERSION_CLAIM, version);
+    }
     JwsHeader header = JwsHeader.with(SignatureAlgorithm.RS256).build();
-    return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+    return encoder.encode(JwtEncoderParameters.from(header, claims.build())).getTokenValue();
   }
 
   private static String claims(String subject, String issuer) {
