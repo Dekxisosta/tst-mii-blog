@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Users', 'users', ~{::main})}">
+<body>
+  <main id="main" class="container">
+    <h1>Users</h1>
+
+    <div class="empty" th:if="${#lists.isEmpty(users.content)}">
+      <p>No users to show.</p>
+      <a th:if="${users.page > 0}" th:href="@{/admin/users}">Back to the first page</a>
+    </div>
+
+    <!-- Explicit roles keep the table semantics when CSS turns the rows into cards. -->
+    <table class="table" role="table" th:unless="${#lists.isEmpty(users.content)}">
+      <caption class="visually-hidden">User accounts</caption>
+      <thead role="rowgroup">
+        <tr role="row">
+          <th role="columnheader" scope="col">User</th>
+          <th role="columnheader" scope="col">Status</th>
+          <th role="columnheader" scope="col">Role</th>
+          <th role="columnheader" scope="col">Access</th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        <tr role="row" th:each="account : ${users.content}" th:with="self=${account.id == currentUserId}">
+          <td role="cell">
+            <strong th:text="${account.displayName}">Ada</strong>
+            <div class="muted" th:text="|@${account.username} · ${account.email}|">@ada · ada@example.com</div>
+          </td>
+          <td role="cell" data-label="Status">
+            <span th:replace="~{fragments/ui :: badge(${account.enabled ? 'Active' : 'Deactivated'}, ${account.enabled ? 'success' : 'danger'})}"></span>
+            <th:block th:unless="${account.emailVerified}">
+              <span th:replace="~{fragments/ui :: badge('Unverified', 'warning')}"></span>
+            </th:block>
+          </td>
+          <td role="cell" data-label="Role">
+            <span th:if="${self}" th:text="${#strings.capitalize(#strings.toLowerCase(account.role))}">Admin</span>
+            <form class="inline-form" th:unless="${self}" method="post"
+                  th:action="@{/admin/users/{id}(id=${account.id}, page=${users.page})}">
+              <label class="visually-hidden" th:for="|role-${account.id}|" th:text="|Role of ${account.username}|">Role</label>
+              <select class="input" name="role" th:id="|role-${account.id}|">
+                <option th:each="role : ${roles}" th:value="${role}" th:selected="${role == account.role}"
+                        th:text="${#strings.capitalize(#strings.toLowerCase(role))}">User</option>
+              </select>
+              <button class="btn btn-secondary" type="submit">Save<span class="visually-hidden"
+                      th:text="| role of ${account.username}|"></span></button>
+            </form>
+          </td>
+          <td role="cell" data-label="Access">
+            <span class="muted" th:if="${self}">This is you</span>
+            <form th:unless="${self}" method="post"
+                  th:action="@{/admin/users/{id}(id=${account.id}, page=${users.page})}">
+              <input type="hidden" name="enabled" th:value="${!account.enabled}">
+              <button th:class="${account.enabled} ? 'btn btn-danger' : 'btn btn-secondary'" type="submit">
+                <span th:text="${account.enabled ? 'Deactivate' : 'Activate'}">Deactivate</span>
+                <span class="visually-hidden" th:text="${account.username}">ada</span>
+              </button>
+            </form>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <nav th:replace="~{fragments/ui :: pagination(${users.page}, ${users.totalPages}, '/admin/users')}"></nav>
+  </main>
+</body>
+</html>

@@ -102,6 +102,23 @@ class TemplateRenderingTest {
         .contains("name=\"bio\"", "ada@example.com", "2 Mar 2026", ">Writes about engines.<");
   }
 
+  @Test
+  void userListOffersChangesForEveryoneButYourself() throws Exception {
+    var admin = user("ada").roles("ADMIN");
+    String html = render("users", get("/preview/users").with(admin));
+
+    assertThat(html)
+        .contains("This is you", "Deactivate", "Activate", "Page 1 of 3")
+        .contains("action=\"/admin/users/" + USERS.get(1).id() + "?page=0\"")
+        .contains("name=\"role\"", "name=\"enabled\"", "name=\"_csrf\"")
+        .containsOnlyOnce(">Unverified<")
+        .containsOnlyOnce("class=\"alert")
+        .doesNotContain("action=\"/admin/users/" + USERS.get(0).id());
+    assertThat(render("users-empty", get("/preview/users?fail=true").with(admin)))
+        .contains("No users to show.")
+        .doesNotContain("<table", "class=\"alert");
+  }
+
   private void assertForm(String page, String action, String... fields) throws Exception {
     String html = page(page);
     assertThat(html).contains("action=\"" + action + "\"", "name=\"_csrf\"");
@@ -156,6 +173,15 @@ class TemplateRenderingTest {
       model.addAttribute("profile", USERS.get(0));
       model.addAttribute("profileForm", new ProfileForm("Ada Lovelace", "Writes about engines."));
       return "account/profile";
+    }
+
+    @GetMapping("/preview/users")
+    String users(@RequestParam(defaultValue = "false") boolean fail, Model model) {
+      model.addAttribute("users", new UserPage(fail ? List.of() : USERS, 0, fail ? 0 : 3));
+      model.addAttribute("currentUserId", USERS.get(0).id());
+      model.addAttribute("roles", Role.values());
+      model.addAttribute("successMessage", fail ? null : "Changes saved.");
+      return "admin/users";
     }
 
     @GetMapping("/preview/{view}")
