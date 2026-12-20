@@ -27,6 +27,9 @@ logging:
     console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %5p [correlationId=%X{correlationId:-}] %logger{39} : %m%n"
 server:
   shutdown: graceful
+  # X-Forwarded-For is ignored, or a client could pick the address its limits count against. Said
+  # outright because Spring Boot turns it on by itself on some platforms. Prod runs behind a proxy.
+  forward-headers-strategy: none
   servlet:
     session:
       # Never put the session id in a URL.
