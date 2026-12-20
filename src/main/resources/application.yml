@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: mii-blog
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  mvc:
+    problemdetails:
+      enabled: true
+server:
+  shutdown: graceful
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+mii:
+  site:
+    name: mii-blog
+    # Public address, used to build the links in emails.
+    base-url: http://localhost:8080
+  mail:
+    from: no-reply@localhost
+  security:
+    jwt:
+      access-ttl: 15m
+      refresh-ttl: 7d
