@@ -15,6 +15,12 @@ logging:
 server:
   # TLS ends at the proxy; trust its forwarded headers so that HSTS is sent.
   forward-headers-strategy: native
+springdoc:
+  # The API description and its UI are for development only.
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
 mii:
   site:
     base-url: ${SITE_BASE_URL}
