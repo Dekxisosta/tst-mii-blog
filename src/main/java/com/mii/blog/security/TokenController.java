@@ -54,6 +54,8 @@ class TokenController {
                           request.login(), request.password()))
                   .getPrincipal();
       return tokens.signIn(account.getId(), account.getCredentialsVersion());
+    } catch (AccountLockedException e) {
+      throw TooManyRequestsException.accountLocked(e.getRetryAfter());
     } catch (BadCredentialsException e) {
       throw LoginException.invalidCredentials();
     } catch (DisabledException e) {

@@ -1,6 +1,7 @@
 package com.mii.blog.user;
 
 import com.mii.blog.common.config.MailExecutorConfig;
+import com.mii.blog.security.LoginAttempts;
 import com.mii.blog.security.RateLimiter;
 import com.mii.blog.security.TokenService;
 import java.util.UUID;
@@ -28,6 +29,7 @@ public class PasswordResetService {
   private final TransactionTemplate transaction;
   private final TaskExecutor background;
   private final RateLimiter limiter;
+  private final LoginAttempts attempts;
 
   PasswordResetService(
       VerificationTokenService tokens,
@@ -37,8 +39,10 @@ public class PasswordResetService {
       ApplicationEventPublisher events,
       TransactionTemplate transaction,
       @Qualifier(MailExecutorConfig.MAIL_EXECUTOR) TaskExecutor background,
-      RateLimiter limiter) {
+      RateLimiter limiter,
+      LoginAttempts attempts) {
     this.limiter = limiter;
+    this.attempts = attempts;
     this.tokens = tokens;
     this.users = users;
     this.passwords = passwords;
@@ -79,6 +83,7 @@ public class PasswordResetService {
     user.changePassword(passwords.encode(password));
     user.setEmailVerified(true);
     signIns.revokeAll(userId);
+    attempts.clear(userId);
   }
 
   private void mailLink(String email) {

@@ -6,6 +6,7 @@ import java.io.IOException;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
 import org.springframework.security.access.hierarchicalroles.RoleHierarchyImpl;
@@ -122,12 +123,21 @@ public class SecurityConfig {
         .build();
   }
 
-  /** The reason is named only for a correct password, so it tells a stranger nothing. */
+  /**
+   * Disabled and unverified are named only for a correct password, and a lockout happens to unknown
+   * logins too, so none of the reasons tells a stranger whether an account exists.
+   */
   private static void loginFailed(
       HttpServletRequest request, HttpServletResponse response, AuthenticationException e)
       throws IOException {
+    if (e instanceof AccountLockedException locked) {
+      response.setHeader(
+          HttpHeaders.RETRY_AFTER,
+          Long.toString(TooManyRequestsException.seconds(locked.getRetryAfter())));
+    }
     String reason =
         switch (e) {
+          case AccountLockedException locked -> "=locked";
           case DisabledException disabled -> "=disabled";
           case EmailNotVerifiedException unverified -> "=unverified";
           default -> "";

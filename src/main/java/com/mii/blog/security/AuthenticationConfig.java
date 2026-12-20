@@ -2,6 +2,7 @@ package com.mii.blog.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.ProviderManager;
@@ -10,6 +11,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 /** Password sign-in, shared by the API and the web form. */
 @Configuration(proxyBeanMethods = false)
+@EnableScheduling
 class AuthenticationConfig {
 
   /**
@@ -18,7 +20,8 @@ class AuthenticationConfig {
    * stranger.
    */
   @Bean
-  AuthenticationManager authenticationManager(AccountService accounts, PasswordEncoder passwords) {
+  AuthenticationManager authenticationManager(
+      AccountService accounts, PasswordEncoder passwords, LoginAttempts attempts) {
     DaoAuthenticationProvider provider = new DaoAuthenticationProvider(accounts);
     provider.setPasswordEncoder(passwords);
     provider.setPreAuthenticationChecks(user -> {});
@@ -30,6 +33,6 @@ class AuthenticationConfig {
         throw new EmailNotVerifiedException();
       }
     });
-    return new ProviderManager(provider);
+    return new LockingAuthenticationManager(new ProviderManager(provider), accounts, attempts);
   }
 }

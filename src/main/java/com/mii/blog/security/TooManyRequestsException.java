@@ -22,6 +22,11 @@ public class TooManyRequestsException extends DomainException {
         "rate-limited", "Too many requests. Try again later.", retryAfter);
   }
 
+  static TooManyRequestsException accountLocked(Duration retryAfter) {
+    return new TooManyRequestsException(
+        "account-locked", "Too many failed sign-ins. Try again later.", retryAfter);
+  }
+
   /** Whole seconds, rounded up and at least one, as the Retry-After header wants them. */
   public long getRetryAfterSeconds() {
     return seconds(retryAfter);

@@ -31,6 +31,14 @@ class AccountService implements UserDetailsService {
         .orElseThrow(() -> new UsernameNotFoundException("No such account"));
   }
 
+  Optional<UUID> findId(String login) {
+    try {
+      return Optional.of(loadUserByUsername(login).getId());
+    } catch (UsernameNotFoundException e) {
+      return Optional.empty();
+    }
+  }
+
   /** The account as it is now, if it may still be signed in. */
   Optional<AccountPrincipal> findActive(UUID id) {
     return users

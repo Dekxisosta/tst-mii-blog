@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import com.mii.blog.security.LoginAttempts;
 import com.mii.blog.security.RateLimiter;
 import com.mii.blog.security.TokenService;
 import org.junit.jupiter.api.Test;
@@ -33,7 +34,8 @@ class ForgotPasswordTimingTest {
             mock(ApplicationEventPublisher.class),
             transaction,
             background,
-            mock(RateLimiter.class));
+            mock(RateLimiter.class),
+            mock(LoginAttempts.class));
 
     service.requestReset("someone@example.com");
 

@@ -60,6 +60,10 @@ mii:
       refresh-ttl: 7d
       # RSA PKCS#8 PEM. Without it, local and test use a temporary key.
       private-key: ${MII_JWT_PRIVATE_KEY:}
+    # Consecutive failed sign-ins before an account is locked, and for how long.
+    lockout:
+      max-failures: 5
+      duration: 15m
     # Per client address, kept in memory by each instance: capacity at once, refilled over period.
     rate-limit:
       max-entries: 100000
