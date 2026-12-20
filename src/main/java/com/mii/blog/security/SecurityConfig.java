@@ -1,18 +1,25 @@
 package com.mii.blog.security;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
 import org.springframework.security.access.hierarchicalroles.RoleHierarchyImpl;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 
 /** Two filter chains: bearer tokens for the API, a session for the web pages. */
@@ -80,10 +87,43 @@ public class SecurityConfig {
 
   @Bean
   @Order(2)
-  SecurityFilterChain webChain(HttpSecurity http) throws Exception {
+  SecurityFilterChain webChain(
+      HttpSecurity http, AccountService accounts, AuthenticationManager authentication)
+      throws Exception {
     return http.headers(SecurityConfig::securityHeaders)
-        .authorizeHttpRequests(
-            a -> a.requestMatchers("/actuator/health").permitAll().anyRequest().denyAll())
+        // Named explicitly: Spring's default provider would skip the email verification check.
+        .authenticationManager(authentication)
+        .addFilterAfter(new SessionAccountFilter(accounts), SecurityContextHolderFilter.class)
+        // Public by default: the blog is for visitors. What needs a sign-in is listed.
+        .authorizeHttpRequests(a ->
+            a.requestMatchers("/actuator/health", "/actuator/health/**")
+                .permitAll()
+                .requestMatchers("/actuator", "/actuator/**", "/admin/**")
+                .hasRole("ADMIN")
+                .requestMatchers("/profile", "/profile/**")
+                .authenticated()
+                .anyRequest()
+                .permitAll())
+        .formLogin(form ->
+            form.loginPage("/login")
+                .usernameParameter("login")
+                .passwordParameter("password")
+                .failureHandler(SecurityConfig::loginFailed)
+                .permitAll())
+        .logout(logout -> logout.logoutSuccessUrl("/login?logout"))
         .build();
+  }
+
+  /** The reason is named only for a correct password, so it tells a stranger nothing. */
+  private static void loginFailed(
+      HttpServletRequest request, HttpServletResponse response, AuthenticationException e)
+      throws IOException {
+    String reason =
+        switch (e) {
+          case DisabledException disabled -> "=disabled";
+          case EmailNotVerifiedException unverified -> "=unverified";
+          default -> "";
+        };
+    response.sendRedirect(request.getContextPath() + "/login?error" + reason);
   }
 }

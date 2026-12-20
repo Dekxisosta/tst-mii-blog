@@ -27,6 +27,15 @@ logging:
     console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %5p [correlationId=%X{correlationId:-}] %logger{39} : %m%n"
 server:
   shutdown: graceful
+  servlet:
+    session:
+      # Never put the session id in a URL.
+      tracking-modes: cookie
+      # Browsers accept a Secure cookie over plain http on localhost.
+      cookie:
+        http-only: true
+        secure: true
+        same-site: lax
 management:
   endpoints:
     web:
