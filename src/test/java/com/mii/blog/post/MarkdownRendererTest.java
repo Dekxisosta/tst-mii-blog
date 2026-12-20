@@ -126,7 +126,26 @@ class MarkdownRendererTest {
         "![\" onerror=\"alert(1)](/a.png)",
         "```\"><script>alert(1)</script>\ncode\n```",
         "``` x\" onmouseover=\"alert(1)\ncode\n```",
-        "| <img src=x onerror=alert(1)> |\n|---|\n| <script>alert(1)</script> |");
+        "| <img src=x onerror=alert(1)> |\n|---|\n| <script>alert(1)</script> |",
+        "[x](javascript&#58alert(1))",
+        "[x](&#x6A&#x61vascript:alert(1))",
+        "[x](jav&Tab;ascript:alert(1))",
+        "[x](javascript&NewLine;:alert(1))",
+        "[x](javascript%3Aalert(1))",
+        "[x](java\u00adscript:alert(1))",
+        "[x](mailto:javascript:alert(1))",
+        "[x](https://a.example/\"onmouseover=\"alert(1))",
+        "<https://a.example/\"onmouseover=\"alert(1)>",
+        "www.example.com/\"onmouseover=\"alert(1)",
+        "[x](https:\\\\evil.example)",
+        "[x]\n\n[x]: <javascript:alert(1)>",
+        "[x][y]\n\n[y]: javascript:alert(1)",
+        "![x][y]\n\n[y]: data:image/svg+xml,<svg onload=alert(1)>",
+        "```language-x y\nz\n```",
+        "| a |\n|---|\n| x \"onmouseover=\"alert(1) |",
+        "<a href=javascript&colon;alert(1)>x</a>",
+        "<a/href=javascript:alert(1)>y</a>",
+        "<img src=\"http://a.example/x.png\" srcset=\"javascript:alert(1)\">");
   }
 
   @ParameterizedTest
