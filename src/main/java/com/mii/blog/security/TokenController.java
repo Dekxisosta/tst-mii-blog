@@ -22,6 +22,11 @@ class TokenController {
     this.tokens = tokens;
   }
 
+  @PostMapping("/refresh")
+  Tokens refresh(@Valid @RequestBody RefreshRequest request) {
+    return tokens.refresh(request.refreshToken());
+  }
+
   @PostMapping("/login")
   Tokens login(@Valid @RequestBody LoginRequest request) {
     try {
