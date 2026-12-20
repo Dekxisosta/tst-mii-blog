@@ -260,7 +260,7 @@ textarea.input { min-height: 8rem; resize: vertical; }
 /* htmx adds .htmx-request while a request is in flight. */
 .htmx-indicator { visibility: hidden; }
 .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { visibility: visible; }
-.btn.htmx-request, .htmx-request .btn { cursor: progress; opacity: 0.7; }
+.btn.htmx-request, .htmx-request .btn { cursor: progress; opacity: 0.85; }
 
 /* Pagination and details */
 
