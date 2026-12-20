@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page(${status == 403 ? 'Access denied' : (status == 404 ? 'Page not found' : 'Something went wrong')}, '', ~{::main})}">
+<body>
+  <main id="main" class="container page-narrow">
+    <p class="muted" th:if="${status}" th:text="|Error ${status}|">Error</p>
+    <h1 th:text="${status == 403 ? 'Access denied' : (status == 404 ? 'Page not found' : 'Something went wrong')}">Something went wrong</h1>
+    <p th:if="${status == 403}">Your account is not allowed to open this page.</p>
+    <p th:if="${status == 404}">The page you asked for does not exist or has moved.</p>
+    <p th:unless="${status == 403 or status == 404}">The problem is on our side. Please try again in a moment.</p>
+    <a class="btn btn-secondary" th:href="@{/}">Go to the start page</a>
+  </main>
+</body>
+</html>

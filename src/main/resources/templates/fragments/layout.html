@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:fragment="page(title, current, content)"
+      th:with="siteName=${@environment.getProperty('mii.site.name', 'mii-blog')}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Keeps htmx within the CSP: no eval, no injected style or script tags. -->
+  <meta name="htmx-config"
+        content='{"allowEval":false,"includeIndicatorStyles":false,"allowScriptTags":false,"selfRequestsOnly":true}'>
+  <title th:text="${title + ' · ' + siteName}">mii-blog</title>
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+  <script th:src="@{/vendor/htmx-2.0.11.min.js}" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container">
+      <a class="brand" th:href="@{/}" th:text="${siteName}">mii-blog</a>
+      <nav aria-label="Main">
+        <ul class="nav">
+          <li sec:authorize="isAnonymous()">
+            <a th:href="@{/login}" th:attr="aria-current=${current == 'login'} ? 'page'">Log in</a>
+          </li>
+          <li sec:authorize="isAnonymous()">
+            <a th:href="@{/register}" th:attr="aria-current=${current == 'register'} ? 'page'">Register</a>
+          </li>
+          <li sec:authorize="hasRole('ADMIN')">
+            <a th:href="@{/admin/users}" th:attr="aria-current=${current == 'users'} ? 'page'">Users</a>
+          </li>
+          <li sec:authorize="isAuthenticated()">
+            <a th:href="@{/profile}" th:attr="aria-current=${current == 'profile'} ? 'page'">Profile</a>
+          </li>
+          <li sec:authorize="isAuthenticated()">
+            <form th:action="@{/logout}" method="post"><button type="submit">Log out</button></form>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <div class="container flash" th:if="${successMessage != null or errorMessage != null}">
+    <!-- th:replace runs before th:if, so the condition goes on a wrapping block. -->
+    <th:block th:if="${successMessage}">
+      <div th:replace="~{fragments/alert :: alert('success', ${successMessage})}"></div>
+    </th:block>
+    <th:block th:if="${errorMessage}">
+      <div th:replace="~{fragments/alert :: alert('error', ${errorMessage})}"></div>
+    </th:block>
+  </div>
+  <main th:replace="${content}"></main>
+  <footer class="site-footer">
+    <div class="container" th:text="${siteName}">mii-blog</div>
+  </footer>
+</body>
+</html>

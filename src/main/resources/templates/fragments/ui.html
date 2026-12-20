@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <!-- variant: primary, secondary or danger -->
+  <button th:fragment="submitButton(label, variant)" type="submit" th:class="'btn btn-' + ${variant}"
+          th:text="${label}">Submit</button>
+
+  <!-- tone: neutral, success, warning or danger. The text carries the meaning, not the colour. -->
+  <span th:fragment="badge(label, tone)" th:class="'badge badge-' + ${tone}" th:text="${label}">Status</span>
+
+  <!-- page is zero based -->
+  <nav th:fragment="pagination(page, totalPages, path)" class="pagination" aria-label="Pagination"
+       th:if="${totalPages > 1}">
+    <a class="btn btn-secondary" rel="prev" th:if="${page > 0}" th:href="@{${path}(page=${page - 1})}">Previous</a>
+    <span th:unless="${page > 0}"></span>
+    <span class="muted" th:text="|Page ${page + 1} of ${totalPages}|">Page 1 of 1</span>
+    <a class="btn btn-secondary" rel="next" th:if="${page + 1 < totalPages}"
+       th:href="@{${path}(page=${page + 1})}">Next</a>
+    <span th:unless="${page + 1 < totalPages}"></span>
+  </nav>
+</body>
+</html>

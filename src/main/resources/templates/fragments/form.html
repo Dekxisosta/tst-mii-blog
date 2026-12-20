@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <!-- Use every fragment here inside a form with th:object. Pass null for unused parameters.
+       Do not name a fragment after an HTML tag: the selector would match those tags as well. -->
+
+  <div th:fragment="errorSummary" class="alert alert-error" role="alert" tabindex="-1" autofocus
+       th:if="${#fields.hasAnyErrors()}">
+    <h2>Please check the form</h2>
+    <ul>
+      <li th:each="error : ${#fields.detailedErrors()}">
+        <a th:if="${error.fieldName != null and error.fieldName != '*'}" th:href="'#' + ${error.fieldName}"
+           th:text="${error.message}">Field error</a>
+        <span th:unless="${error.fieldName != null and error.fieldName != '*'}"
+              th:text="${error.message}">Form error</span>
+      </li>
+    </ul>
+  </div>
+
+  <div th:fragment="textField(name, label, type, autocomplete, hint)" class="field"
+       th:with="invalid=${#fields.hasErrors(name)}">
+    <label th:for="${name}" th:text="${label}">Label</label>
+    <p class="hint" th:if="${hint}" th:id="${name + '-hint'}" th:text="${hint}">Hint</p>
+    <input class="input" th:type="${type}" th:field="*{__${name}__}" th:autocomplete="${autocomplete}" required
+           th:attr="aria-invalid=${invalid} ? 'true', aria-describedby=${hint != null ? name + '-hint' + (invalid ? ' ' + name + '-error' : '') : (invalid ? name + '-error' : null)}">
+    <p class="field-error" th:if="${invalid}" th:id="${name + '-error'}"
+       th:text="${#strings.listJoin(#fields.errors(name), '. ')}">Error</p>
+  </div>
+
+  <!-- A static type="password" keeps the value from being written back into the page. -->
+  <div th:fragment="passwordField(name, label, autocomplete, hint)" class="field"
+       th:with="invalid=${#fields.hasErrors(name)}">
+    <label th:for="${name}" th:text="${label}">Label</label>
+    <p class="hint" th:if="${hint}" th:id="${name + '-hint'}" th:text="${hint}">Hint</p>
+    <input class="input" type="password" th:field="*{__${name}__}" th:autocomplete="${autocomplete}" required
+           th:attr="aria-invalid=${invalid} ? 'true', aria-describedby=${hint != null ? name + '-hint' + (invalid ? ' ' + name + '-error' : '') : (invalid ? name + '-error' : null)}">
+    <p class="field-error" th:if="${invalid}" th:id="${name + '-error'}"
+       th:text="${#strings.listJoin(#fields.errors(name), '. ')}">Error</p>
+  </div>
+
+  <div th:fragment="multilineField(name, label, maxlength, hint)" class="field"
+       th:with="invalid=${#fields.hasErrors(name)}">
+    <label th:for="${name}" th:text="${label}">Label</label>
+    <p class="hint" th:if="${hint}" th:id="${name + '-hint'}" th:text="${hint}">Hint</p>
+    <textarea class="input" th:field="*{__${name}__}" th:maxlength="${maxlength}"
+              th:attr="aria-invalid=${invalid} ? 'true', aria-describedby=${hint != null ? name + '-hint' + (invalid ? ' ' + name + '-error' : '') : (invalid ? name + '-error' : null)}"></textarea>
+    <p class="field-error" th:if="${invalid}" th:id="${name + '-error'}"
+       th:text="${#strings.listJoin(#fields.errors(name), '. ')}">Error</p>
+  </div>
+</body>
+</html>

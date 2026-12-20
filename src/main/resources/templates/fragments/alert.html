@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <!-- type: info, success or error -->
+  <div th:fragment="alert(type, message)" th:class="'alert alert-' + ${type}"
+       th:role="${type == 'error'} ? 'alert' : 'status'">
+    <p th:text="${message}">Message</p>
+  </div>
+</body>
+</html>
