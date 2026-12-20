@@ -3,6 +3,7 @@ package com.mii.blog.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.mii.blog.user.Role;
 import java.io.IOException;
@@ -145,6 +146,12 @@ class TemplateRenderingTest {
                 get("/preview/profile?errors=true").with(user("ada").roles("USER"))))
         .contains("<a href=\"#displayName\">Display name: must not be blank</a>")
         .contains("<a href=\"#bio\">Bio: must not be blank</a>");
+  }
+
+  @Test
+  void pagesDeclareTheIcon() throws Exception {
+    assertThat(page("login")).contains("href=\"/favicon.svg\"");
+    mvc.perform(get("/favicon.svg")).andExpect(status().isOk());
   }
 
   /** Layout is checked by opening these in a browser at 320 px. */

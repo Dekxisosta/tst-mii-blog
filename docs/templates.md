@@ -10,7 +10,7 @@ objects.
 - The navigation reads the security context: the admin link needs the authority `ROLE_ADMIN`.
   Log out posts to `/logout`.
 - The site name comes from `mii.site.name` (default `mii-blog`).
-- `/css/**`, `/vendor/**` and `/error` must be reachable without login.
+- `/css/**`, `/vendor/**`, `/favicon.svg` and `/error` must be reachable without login.
 - No template has inline scripts or styles. htmx is configured by a meta tag to work without eval
   or injected tags, so `default-src 'self'` is enough for these pages.
 
