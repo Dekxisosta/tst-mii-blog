@@ -2,7 +2,7 @@
 
 Multi-author blogging platform on Spring Boot. See [the spec](docs/spec/mii-blog-spec.md), [contracts](docs/contracts.md) and [tickets](docs/tickets.md).
 
-Needs JDK 21 or newer; nothing else has to be installed.
+Needs JDK 21 or newer; nothing else has to be installed. Before the first commit, run `scripts/setup.sh` to install the git hooks and read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 | Task | Command |
 | --- | --- |
