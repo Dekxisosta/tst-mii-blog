@@ -60,3 +60,18 @@ mii:
       refresh-ttl: 7d
       # RSA PKCS#8 PEM. Without it, local and test use a temporary key.
       private-key: ${MII_JWT_PRIVATE_KEY:}
+    # Per client address, kept in memory by each instance: capacity at once, refilled over period.
+    rate-limit:
+      max-entries: 100000
+      login:
+        capacity: 10
+        period: 1m
+      register:
+        capacity: 5
+        period: 1h
+      forgot-password:
+        capacity: 5
+        period: 15m
+      reset-password:
+        capacity: 10
+        period: 15m

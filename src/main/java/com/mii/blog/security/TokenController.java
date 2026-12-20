@@ -1,5 +1,6 @@
 package com.mii.blog.security;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -20,7 +21,10 @@ class TokenController {
   private final AuthenticationManager authentication;
   private final TokenService tokens;
 
-  TokenController(AuthenticationManager authentication, TokenService tokens) {
+  private final RateLimiter limiter;
+
+  TokenController(AuthenticationManager authentication, TokenService tokens, RateLimiter limiter) {
+    this.limiter = limiter;
     this.authentication = authentication;
     this.tokens = tokens;
   }
@@ -39,7 +43,8 @@ class TokenController {
   }
 
   @PostMapping("/login")
-  Tokens login(@Valid @RequestBody LoginRequest request) {
+  Tokens login(@Valid @RequestBody LoginRequest request, HttpServletRequest client) {
+    limiter.check(RateLimit.LOGIN, client);
     try {
       AccountPrincipal account =
           (AccountPrincipal)

@@ -19,6 +19,7 @@ import org.springframework.security.config.annotation.web.configurers.HeadersCon
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 
@@ -90,12 +91,17 @@ public class SecurityConfig {
   @Bean
   @Order(2)
   SecurityFilterChain webChain(
-      HttpSecurity http, AccountService accounts, AuthenticationManager authentication)
+      HttpSecurity http,
+      AccountService accounts,
+      AuthenticationManager authentication,
+      RateLimiter limiter)
       throws Exception {
     return http.headers(SecurityConfig::securityHeaders)
         // Named explicitly: Spring's default provider would skip the email verification check.
         .authenticationManager(authentication)
         .addFilterAfter(new SessionAccountFilter(accounts), SecurityContextHolderFilter.class)
+        .addFilterBefore(
+            new LoginRateLimitFilter(limiter), UsernamePasswordAuthenticationFilter.class)
         // Public by default: the blog is for visitors. What needs a sign-in is listed.
         .authorizeHttpRequests(a ->
             a.requestMatchers("/actuator/health", "/actuator/health/**")

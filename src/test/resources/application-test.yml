@@ -6,3 +6,15 @@ management:
   health:
     mail:
       enabled: false
+# All tests share one address: out of their way. RateLimitTest sets its own numbers.
+mii:
+  security:
+    rate-limit:
+      login:
+        capacity: 100000
+      register:
+        capacity: 100000
+      forgot-password:
+        capacity: 100000
+      reset-password:
+        capacity: 100000
