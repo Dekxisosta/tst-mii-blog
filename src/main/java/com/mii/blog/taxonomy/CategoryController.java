@@ -1,6 +1,8 @@
 package com.mii.blog.taxonomy;
 
 import com.mii.blog.security.AccountPrincipal;
+import com.mii.blog.security.ApiDocsConfig;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
@@ -31,6 +33,7 @@ class CategoryController {
     return categories.list();
   }
 
+  @SecurityRequirement(name = ApiDocsConfig.BEARER)
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
   CategoryResponse create(
@@ -39,6 +42,7 @@ class CategoryController {
     return categories.create(caller.getId(), request);
   }
 
+  @SecurityRequirement(name = ApiDocsConfig.BEARER)
   @PutMapping("/{id}")
   CategoryResponse update(
       @AuthenticationPrincipal AccountPrincipal caller,
@@ -47,6 +51,7 @@ class CategoryController {
     return categories.update(caller.getId(), id, request);
   }
 
+  @SecurityRequirement(name = ApiDocsConfig.BEARER)
   @DeleteMapping("/{id}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void delete(@AuthenticationPrincipal AccountPrincipal caller, @PathVariable UUID id) {

@@ -1,5 +1,6 @@
 package com.mii.blog.security;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -34,6 +35,7 @@ class TokenController {
     return tokens.refresh(request.refreshToken());
   }
 
+  @SecurityRequirement(name = ApiDocsConfig.BEARER)
   @PostMapping("/logout")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void logout(

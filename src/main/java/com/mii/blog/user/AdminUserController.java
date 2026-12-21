@@ -2,6 +2,8 @@ package com.mii.blog.user;
 
 import com.mii.blog.common.PageResponse;
 import com.mii.blog.security.AccountPrincipal;
+import com.mii.blog.security.ApiDocsConfig;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/admin/users")
+@SecurityRequirement(name = ApiDocsConfig.BEARER)
 class AdminUserController {
 
   private final UserAdminService admin;

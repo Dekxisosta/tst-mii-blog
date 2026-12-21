@@ -1,6 +1,8 @@
 package com.mii.blog.post;
 
 import com.mii.blog.security.AccountPrincipal;
+import com.mii.blog.security.ApiDocsConfig;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
@@ -19,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/posts")
+@SecurityRequirement(name = ApiDocsConfig.BEARER)
 class PostController {
 
   private final PostService posts;
