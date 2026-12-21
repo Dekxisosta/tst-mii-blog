@@ -67,9 +67,18 @@ public class CategoryService {
   @Transactional
   public void delete(UUID actorId, UUID id) {
     Category category = categories.lockById(id).orElseThrow(CategoryNotFoundException::new);
-    categories.delete(category);
-    // Flushed here, so that a foreign key that still points at the category fails inside this call.
-    categories.flush();
+    try {
+      categories.delete(category);
+      // Flushed here, so that a foreign key that still points at the category fails inside this
+      // call.
+      categories.flush();
+    } catch (DataIntegrityViolationException e) {
+      // The database decides, so a post saved at the same moment cannot be left without one.
+      if (violates(e, Set.of("fk_posts_category"))) {
+        throw new CategoryInUseException();
+      }
+      throw e;
+    }
     audit.record(actorId, AuditAction.CATEGORY_DELETED, id);
   }
 
@@ -85,12 +94,16 @@ public class CategoryService {
     try {
       categories.saveAndFlush(category);
     } catch (DataIntegrityViolationException e) {
-      if (e.getCause() instanceof ConstraintViolationException violation
-          && violation.getConstraintName() != null
-          && UNIQUE.contains(violation.getConstraintName())) {
+      if (violates(e, UNIQUE)) {
         throw new CategoryExistsException();
       }
       throw e;
     }
+  }
+
+  private static boolean violates(DataIntegrityViolationException e, Set<String> constraints) {
+    return e.getCause() instanceof ConstraintViolationException violation
+        && violation.getConstraintName() != null
+        && constraints.contains(violation.getConstraintName());
   }
 }
