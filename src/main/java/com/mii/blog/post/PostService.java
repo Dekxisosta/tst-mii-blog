@@ -31,6 +31,8 @@ public class PostService {
   /** The signed-in author, editor or admin; anyone else's id is refused. */
   private static final String AUTHOR = "hasRole('AUTHOR') and principal.id == #actorId";
 
+  private static final int REVISIONS_KEPT = 20;
+
   /** No post has this id. */
   private static final UUID NO_POST = new UUID(0, 0);
 
@@ -159,8 +161,10 @@ public class PostService {
     return mapper.toResponse(post);
   }
 
+  /** Called while the post row is locked by its save, so two writers cannot pass the limit. */
   private void recordRevision(UUID editorId, Post post) {
     revisions.save(new PostRevision(post.getId(), editorId, post.getTitle(), post.getContentMd()));
+    revisions.prune(post.getId(), REVISIONS_KEPT);
   }
 
   private String render(String contentMd) {
