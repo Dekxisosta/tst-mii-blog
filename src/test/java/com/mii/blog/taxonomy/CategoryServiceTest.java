@@ -32,6 +32,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 class CategoryServiceTest extends PostgresTest {
 
   @Autowired private CategoryService service;
+  @Autowired private CategoryRepository categories;
   @Autowired private UserRepository users;
   @Autowired private UserDetailsService accounts;
 
@@ -94,6 +95,56 @@ class CategoryServiceTest extends PostgresTest {
 
       assertThat(created).hasSize(1);
       assertThat(refused).singleElement().isInstanceOf(CategoryExistsException.class);
+    }
+  }
+
+  @Test
+  void refusesOneOfTwoRenamesToTheSameNameAtOnce() throws Exception {
+    User editor = user(Role.EDITOR);
+    signIn(editor);
+    String suffix = UUID.randomUUID().toString().substring(0, 8);
+    Category first =
+        categories.saveAndFlush(new Category("Rename a " + suffix, "rename-a-" + suffix, null));
+    Category second =
+        categories.saveAndFlush(new Category("Rename b " + suffix, "rename-b-" + suffix, null));
+    CategoryRequest request = new CategoryRequest("Renamed " + suffix, null, null);
+    CountDownLatch start = new CountDownLatch(1);
+
+    try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
+      List<Future<CategoryResponse>> results =
+          List.of(
+              pool.submit(() -> updateAfter(start, editor, first.getId(), request)),
+              pool.submit(() -> updateAfter(start, editor, second.getId(), request)));
+      start.countDown();
+
+      int succeeded = 0;
+      List<Throwable> refused = new ArrayList<>();
+      for (Future<CategoryResponse> result : results) {
+        try {
+          result.get();
+          succeeded++;
+        } catch (ExecutionException e) {
+          refused.add(e.getCause());
+        }
+      }
+      // Removed again, because all tests share one database.
+      signIn(editor);
+      categories.deleteAllById(List.of(first.getId(), second.getId()));
+
+      assertThat(succeeded).isEqualTo(1);
+      assertThat(refused).singleElement().isInstanceOf(CategoryExistsException.class);
+    }
+  }
+
+  private CategoryResponse updateAfter(
+      CountDownLatch start, User editor, UUID id, CategoryRequest request)
+      throws InterruptedException {
+    signIn(editor);
+    start.await();
+    try {
+      return service.update(editor.getId(), id, request);
+    } finally {
+      SecurityContextHolder.clearContext();
     }
   }
 

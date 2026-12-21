@@ -2,6 +2,7 @@ package com.mii.blog.taxonomy;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -188,6 +189,104 @@ class CategoryApiTest extends PostgresTest {
     send(post("/api/v1/categories"), token, "{\"name\":\"日本語\",\"slug\":\"nihongo\"}")
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.name").value("日本語"));
+  }
+
+  @Test
+  void refusesMethodsThatTheResourceDoesNotHave() throws Exception {
+    String token = token(Role.EDITOR);
+    UUID id = UUID.randomUUID();
+
+    send(patch("/api/v1/categories/{id}", id), token, body(unique()))
+        .andExpect(status().isMethodNotAllowed());
+    send(put("/api/v1/categories"), token, body(unique())).andExpect(status().isMethodNotAllowed());
+    send(post("/api/v1/categories/{id}", id), token, body(unique()))
+        .andExpect(status().isMethodNotAllowed());
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "",
+        "null",
+        "[]",
+        "\"text\"",
+        "{\"name\":\"ok\",}",
+        "{\"name\":\"ok\"",
+        "{\"name\":[\"a\"]}",
+        "{\"name\":{\"a\":1}}",
+        "{\"name\":\"ok\",\"slug\":[]}",
+        "{\"name\":\"ok\",\"description\":{}}"
+      })
+  void refusesMalformedOrWrongTypedBodies(String body) throws Exception {
+    String token = token(Role.EDITOR);
+
+    send(post("/api/v1/categories"), token, body).andExpect(status().isBadRequest());
+    send(put("/api/v1/categories/{id}", UUID.randomUUID()), token, body)
+        .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  void refusesAnotherMediaTypeThanJson() throws Exception {
+    mvc.perform(
+            post("/api/v1/categories")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(Role.EDITOR))
+                .contentType(MediaType.TEXT_PLAIN)
+                .content(body(unique())))
+        .andExpect(status().isUnsupportedMediaType());
+  }
+
+  @Test
+  void refusesIdentifiersThatAreNotUuids() throws Exception {
+    String token = token(Role.EDITOR);
+
+    send(delete("/api/v1/categories/{id}", "not-an-id"), token, "")
+        .andExpect(status().isBadRequest());
+    send(put("/api/v1/categories/{id}", "1"), token, body(unique()))
+        .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  void survivesHostileText() throws Exception {
+    String token = token(Role.EDITOR);
+
+    // NEL and NUL are control characters; a zero-width space is not a letter for a slug.
+    send(post("/api/v1/categories"), token, "{\"name\":\"a\\u0085b\",\"slug\":\"nel\"}")
+        .andExpect(status().isBadRequest());
+    send(post("/api/v1/categories"), token, "{\"name\":\"\\u200B\"}")
+        .andExpect(status().isBadRequest());
+    // A lone surrogate is valid JSON but not valid text: it must never reach a 500.
+    int loneSurrogate =
+        send(
+                post("/api/v1/categories"),
+                token,
+                "{\"name\":\"lone\\ud800x\",\"slug\":\"lone-surrogate\"}")
+            .andReturn()
+            .getResponse()
+            .getStatus();
+    int loneInDescription =
+        send(
+                post("/api/v1/categories"),
+                token,
+                "{\"name\":\"lone-desc\",\"slug\":\"lone-desc\",\"description\":\"x\\udc00\"}")
+            .andReturn()
+            .getResponse()
+            .getStatus();
+    assertThat(loneSurrogate).isLessThan(500);
+    assertThat(loneInDescription).isLessThan(500);
+  }
+
+  @Test
+  void refusesHugeInputWithoutFailing() throws Exception {
+    String token = token(Role.EDITOR);
+
+    send(post("/api/v1/categories"), token, body("n".repeat(1_000_000)))
+        .andExpect(status().isBadRequest());
+    send(
+            post("/api/v1/categories"),
+            token,
+            "{\"name\":\"huge-desc\",\"slug\":\"huge-desc\",\"description\":\"%s\"}"
+                .formatted("d".repeat(2_000_000)))
+        .andExpect(status().isBadRequest());
   }
 
   private ResultActions send(MockHttpServletRequestBuilder request, String token, String body)
