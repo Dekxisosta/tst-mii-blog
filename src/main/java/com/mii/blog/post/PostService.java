@@ -43,6 +43,7 @@ public class PostService {
   private final PostAccess access;
   private final PostSlugHistoryRepository history;
   private final AuditLog audit;
+  private final PostRevisionRepository revisions;
 
   PostService(
       PostRepository posts,
@@ -53,7 +54,9 @@ public class PostService {
       PostMapper mapper,
       PostAccess access,
       PostSlugHistoryRepository history,
-      AuditLog audit) {
+      AuditLog audit,
+      PostRevisionRepository revisions) {
+    this.revisions = revisions;
     this.posts = posts;
     this.categories = categories;
     this.tagService = tagService;
@@ -84,6 +87,7 @@ public class PostService {
     post.write(request.title(), request.excerpt(), category, tags);
     post.writeContent(request.contentMd(), html);
     save(post);
+    recordRevision(actorId, post);
     return mapper.toResponse(post);
   }
 
@@ -121,10 +125,10 @@ public class PostService {
       requireFree(request.slug(), id);
     }
 
+    boolean newText = newContent || !request.title().equals(post.getTitle());
     boolean changed =
-        newContent
+        newText
             || newSlug
-            || !request.title().equals(post.getTitle())
             || !Objects.equals(request.excerpt(), post.getExcerpt())
             || !category.getId().equals(post.getCategory().getId())
             || !post.getTags().equals(Set.copyOf(tags));
@@ -140,6 +144,10 @@ public class PostService {
       post.changeSlug(request.slug());
     }
     save(post);
+    // After the save, so that a stale change records nothing.
+    if (newText) {
+      recordRevision(actorId, post);
+    }
     if (newSlug) {
       // A post may take back a slug of its own, which then is no longer an old one.
       history.deleteByPostIdAndOldSlug(id, request.slug());
@@ -149,6 +157,10 @@ public class PostService {
       audit.record(actorId, AuditAction.POST_UPDATED, id);
     }
     return mapper.toResponse(post);
+  }
+
+  private void recordRevision(UUID editorId, Post post) {
+    revisions.save(new PostRevision(post.getId(), editorId, post.getTitle(), post.getContentMd()));
   }
 
   private String render(String contentMd) {
