@@ -145,7 +145,30 @@ class MarkdownRendererTest {
         "| a |\n|---|\n| x \"onmouseover=\"alert(1) |",
         "<a href=javascript&colon;alert(1)>x</a>",
         "<a/href=javascript:alert(1)>y</a>",
-        "<img src=\"http://a.example/x.png\" srcset=\"javascript:alert(1)\">");
+        "<img src=\"http://a.example/x.png\" srcset=\"javascript:alert(1)\">",
+        "[x](javascript&#x3a;alert(1))",
+        "[x](\u0001javascript:alert(1))",
+        "[x](javascript:alert(1)\u0000)",
+        "[x](\u00a0javascript:alert(1))",
+        "[x](JaVaScRiPt&colon;alert(1))",
+        "![x](http://a.example/a.png\"onerror=\"alert(1))",
+        "[x](https://a.example/%0Ajavascript:alert(1))",
+        "[x](javascript:alert(1)&#x0a;)",
+        "[x](<javascript:alert(1)\n>)",
+        "[x][]\n\n[x]: javascript:alert(1)",
+        "[x]\n\n[X]: javascript:alert(1)",
+        "[x](/\\/evil.example)",
+        "[x](/%5Cevil.example)",
+        "https://x.example/<script>alert(1)</script>",
+        "http://x.example/&quot;onmouseover=alert(1)",
+        "a@b.example<script>alert(1)</script>",
+        "```java\"onmouseover=\"alert(1)\n```",
+        "```language-java\"><img src=x onerror=alert(1)>\n```",
+        "```language-java+#.- x\nz\n```",
+        "| a |\n|:-- onmouseover=alert(1)|\n| b |",
+        "1. a\n\n<ol start=\"1\" onclick=x>",
+        "&lt;img src=x onerror=alert(1)&gt;",
+        "&amp;lt;script&amp;gt;alert(1)&amp;lt;/script&amp;gt;");
   }
 
   @ParameterizedTest
