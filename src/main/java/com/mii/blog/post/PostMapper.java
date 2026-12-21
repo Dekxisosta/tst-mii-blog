@@ -17,6 +17,8 @@ public interface PostMapper {
   @Mapping(target = "categoryId", source = "category.id")
   PostResponse toResponse(Post post);
 
+  OwnPostSummary toSummary(OwnPostRow row, List<String> tags);
+
   default List<String> names(Set<Tag> tags) {
     return tags.stream().map(Tag::getName).sorted(String.CASE_INSENSITIVE_ORDER).toList();
   }

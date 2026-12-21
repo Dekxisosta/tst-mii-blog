@@ -1,11 +1,48 @@
 package com.mii.blog.post;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.NativeQuery;
+import org.springframework.data.jpa.repository.Query;
 
 public interface PostRepository extends JpaRepository<Post, UUID> {
+
+  /** One author's posts without their content. */
+  @Query(
+      value =
+          """
+          select new com.mii.blog.post.OwnPostRow(
+              p.id, a.username, p.title, p.slug, p.excerpt, p.category.id, p.status, p.publishAt,
+              p.publishedAt, p.deletedAt, p.version, p.readingTimeMinutes, p.viewCount,
+              p.createdAt, p.updatedAt)
+          from Post p join p.author a
+          where a.id = :authorId
+            and (:status is null or p.status = :status)
+            and ((:deleted = true and p.deletedAt is not null)
+              or (:deleted = false and p.deletedAt is null))
+          """,
+      countQuery =
+          """
+          select count(p) from Post p
+          where p.author.id = :authorId
+            and (:status is null or p.status = :status)
+            and ((:deleted = true and p.deletedAt is not null)
+              or (:deleted = false and p.deletedAt is null))
+          """)
+  Page<OwnPostRow> findOwn(UUID authorId, PostStatus status, boolean deleted, Pageable page);
+
+  @Query(
+      """
+      select new com.mii.blog.post.PostTagName(p.id, t.name)
+      from Post p join p.tags t
+      where p.id in :postIds
+      order by lower(t.name)
+      """)
+  List<PostTagName> findTagNames(Collection<UUID> postIds);
 
   /**
    * Waits for every other transaction that is giving out a slug, until this one ends. A slug is
