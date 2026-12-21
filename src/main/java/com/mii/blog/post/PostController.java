@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,6 +25,17 @@ class PostController {
   PostController(PostService posts, PostLifecycleService lifecycle) {
     this.posts = posts;
     this.lifecycle = lifecycle;
+  }
+
+  @DeleteMapping("/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void delete(@AuthenticationPrincipal AccountPrincipal caller, @PathVariable UUID id) {
+    lifecycle.delete(caller.getId(), id);
+  }
+
+  @PostMapping("/{id}/restore")
+  PostResponse restore(@AuthenticationPrincipal AccountPrincipal caller, @PathVariable UUID id) {
+    return lifecycle.restore(caller.getId(), id);
   }
 
   @PatchMapping("/{id}/status")

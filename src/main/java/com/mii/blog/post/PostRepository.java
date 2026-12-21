@@ -53,6 +53,26 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
       """)
   int publishDue(Instant now);
 
+  /** Marks the post deleted, unless it is already. Returns how many rows changed. */
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      """
+      update Post p
+      set p.deletedAt = :now, p.version = p.version + 1, p.updatedAt = :now
+      where p.id = :id and p.deletedAt is null
+      """)
+  int softDelete(UUID id, Instant now);
+
+  /** Brings the post back, if it was deleted at or after the limit. */
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      """
+      update Post p
+      set p.deletedAt = null, p.version = p.version + 1, p.updatedAt = :now
+      where p.id = :id and p.deletedAt >= :limit
+      """)
+  int restore(UUID id, Instant limit, Instant now);
+
   @Query(
       """
       select new com.mii.blog.post.PostTagName(p.id, t.name)

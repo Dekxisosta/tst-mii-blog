@@ -4,6 +4,7 @@ import com.mii.blog.admin.AuditAction;
 import com.mii.blog.admin.AuditLog;
 import com.mii.blog.common.error.InvalidFieldException;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Objects;
@@ -21,6 +22,8 @@ public class PostLifecycleService {
 
   /** Far beyond any plan, and well within what the database can store. */
   private static final Instant LATEST_PUBLISH_AT = Instant.parse("9999-12-31T00:00:00Z");
+
+  private static final Duration RESTORE_PERIOD = Duration.ofDays(30);
 
   private final PostRepository posts;
   private final PostAccess access;
@@ -70,6 +73,44 @@ public class PostLifecycleService {
     }
     record(actorId, post, AuditAction.POST_STATUS_CHANGED);
     return mapper.toResponse(post);
+  }
+
+  /**
+   * Hides the post. It keeps its status and can be restored.
+   *
+   * @throws PostNotFoundException also when it is deleted already
+   */
+  @PreAuthorize(AUTHOR)
+  @Transactional
+  public void delete(UUID actorId, UUID id) {
+    Post post = access.require(actorId, id);
+    if (posts.softDelete(id, clock.instant()) == 0) {
+      throw new PostNotFoundException();
+    }
+    record(actorId, post, AuditAction.POST_DELETED);
+  }
+
+  /**
+   * Brings a deleted post back with the status it had. A post that is not deleted is left as it is.
+   *
+   * @throws RestoreExpiredException when it was deleted more than 30 days ago
+   */
+  @PreAuthorize(AUTHOR)
+  @Transactional
+  public PostResponse restore(UUID actorId, UUID id) {
+    Post post = access.require(actorId, id);
+    if (post.getDeletedAt() == null) {
+      return mapper.toResponse(post);
+    }
+    Instant now = clock.instant();
+    Instant limit = now.minus(RESTORE_PERIOD);
+    if (post.getDeletedAt().isBefore(limit)) {
+      throw new RestoreExpiredException();
+    }
+    if (posts.restore(id, limit, now) == 1) {
+      record(actorId, post, AuditAction.POST_RESTORED);
+    }
+    return mapper.toResponse(posts.findById(id).orElseThrow(PostNotFoundException::new));
   }
 
   private static Instant publishAt(Post post, StatusRequest request, Instant now) {
