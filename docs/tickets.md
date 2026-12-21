@@ -24,8 +24,8 @@ Status: todo, doing, done.
 
 | # | Ticket | Requirements | Branch | Status |
 | --- | --- | --- | --- | --- |
-| 14 | Markdown pipeline, slugs and reading time | FR-POST-04, parts of 03 and 08, 8 input handling | feat/14-markdown | todo |
-| 15 | Categories and tags: data and category API | FR-TAX-01, FR-TAX-02 | feat/15-taxonomy | todo |
+| 14 | Markdown pipeline, slugs and reading time | FR-POST-04, parts of 03 and 08, 8 input handling | feat/14-markdown | done |
+| 15 | Categories and tags: data and category API | FR-TAX-01, FR-TAX-02 | feat/15-taxonomy | done |
 | 16 | Create, edit and list own posts | FR-POST-01, 03, 05 | feat/16-posts | todo |
 | 17 | Status changes, scheduler, delete and restore | FR-POST-02, 06, 09 | feat/17-lifecycle | todo |
 | 18 | Public post and tag API | FR-POST-03, 08, FR-TAX-03 | feat/18-public-posts | todo |
