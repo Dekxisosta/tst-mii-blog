@@ -1,11 +1,13 @@
 package com.mii.blog.post;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.NativeQuery;
 import org.springframework.data.jpa.repository.Query;
 
@@ -34,6 +36,22 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
               or (:deleted = false and p.deletedAt is null))
           """)
   Page<OwnPostRow> findOwn(UUID authorId, PostStatus status, boolean deleted, Pageable page);
+
+  /**
+   * Publishes every post that is due and not deleted. The version goes up, so that an edit made
+   * with the post as it was is refused.
+   */
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      """
+      update Post p
+      set p.status = com.mii.blog.post.PostStatus.PUBLISHED,
+          p.publishedAt = coalesce(p.publishedAt, :now), p.publishAt = null,
+          p.version = p.version + 1, p.updatedAt = :now
+      where p.status = com.mii.blog.post.PostStatus.SCHEDULED
+        and p.publishAt <= :now and p.deletedAt is null
+      """)
+  int publishDue(Instant now);
 
   @Query(
       """

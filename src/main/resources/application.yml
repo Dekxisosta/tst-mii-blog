@@ -45,6 +45,9 @@ management:
       exposure:
         include: health,info,metrics,prometheus
 mii:
+  posts:
+    # How often scheduled posts that are due get published.
+    scheduler-interval: 30s
   # Creates the first admin at start-up, only while no admin exists.
   bootstrap:
     admin:
