@@ -14,6 +14,7 @@ import com.mii.blog.support.PostgresTest;
 import com.mii.blog.user.Role;
 import com.mii.blog.user.User;
 import com.mii.blog.user.UserRepository;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -156,6 +157,25 @@ class CategoryApiTest extends PostgresTest {
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.type").value("urn:mii:problem:validation"))
         .andExpect(jsonPath("$.errors[0].field").isNotEmpty());
+  }
+
+  @Test
+  void holdsTheLengthLimits() throws Exception {
+    String token = token(Role.EDITOR);
+    String body = "{\"name\":\"%s\",\"slug\":\"%s\",\"description\":\"%s\"}";
+    String name = "n".repeat(100);
+    String slug = "s".repeat(100);
+    String description = "d".repeat(500);
+
+    for (String tooLong :
+        List.of(
+            body.formatted(name + "n", slug, description),
+            body.formatted(name, slug + "s", description),
+            body.formatted(name, slug, description + "d"))) {
+      send(post("/api/v1/categories"), token, tooLong).andExpect(status().isBadRequest());
+    }
+    send(post("/api/v1/categories"), token, body.formatted(name, slug, description))
+        .andExpect(status().isCreated());
   }
 
   @Test
