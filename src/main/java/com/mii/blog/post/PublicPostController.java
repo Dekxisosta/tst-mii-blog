@@ -3,6 +3,7 @@ package com.mii.blog.post;
 import com.mii.blog.common.PageResponse;
 import jakarta.validation.Valid;
 import java.net.URI;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,6 +31,11 @@ class PublicPostController {
     return ResponseEntity.status(HttpStatus.MOVED_PERMANENTLY)
         .location(URI.create("/api/v1/posts/" + posts.currentSlug(oldSlug)))
         .build();
+  }
+
+  @GetMapping("/tags")
+  List<TagCount> tags() {
+    return posts.tags();
   }
 
   @GetMapping("/posts")

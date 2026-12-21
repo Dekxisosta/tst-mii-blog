@@ -106,6 +106,17 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
       """)
   List<PublicPostTag> findPublicTags(Collection<UUID> postIds);
 
+  /** The tags of public posts, counting only those. */
+  @Query(
+      """
+      select new com.mii.blog.post.TagCount(t.name, t.slug, count(p))
+      from Post p join p.tags t
+      where p.status = com.mii.blog.post.PostStatus.PUBLISHED and p.deletedAt is null
+      group by t.id, t.name, t.slug
+      order by lower(t.name), t.slug
+      """)
+  List<TagCount> countPublicTags();
+
   /**
    * Publishes every post that is due and not deleted. The version goes up, so that an edit made
    * with the post as it was is refused.

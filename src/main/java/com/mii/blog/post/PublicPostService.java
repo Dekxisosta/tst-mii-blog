@@ -73,6 +73,11 @@ public class PublicPostService {
     return posts.findPublicSlugByOldSlug(oldSlug).orElseThrow(PostNotFoundException::new);
   }
 
+  /** By name. A tag that no public post carries is not listed. */
+  public List<TagCount> tags() {
+    return posts.countPublicTags();
+  }
+
   private static boolean canBeSlug(String text) {
     // The length first: matching a very long text against the slug pattern can exhaust the stack.
     return text.length() <= Slugs.MAX_LENGTH && Slugs.isValid(text);

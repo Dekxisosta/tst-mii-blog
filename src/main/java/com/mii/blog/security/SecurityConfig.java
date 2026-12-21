@@ -94,7 +94,7 @@ public class SecurityConfig {
                 .hasRole("EDITOR")
                 // Reading published posts only: one segment, so what lies under a post stays
                 // protected.
-                .requestMatchers(HttpMethod.GET, "/api/v1/posts", "/api/v1/posts/*")
+                .requestMatchers(HttpMethod.GET, "/api/v1/posts", "/api/v1/posts/*", "/api/v1/tags")
                 .permitAll()
                 .requestMatchers(
                     "/api/v1/posts", "/api/v1/posts/**", "/api/v1/me/posts", "/api/v1/me/posts/**")
