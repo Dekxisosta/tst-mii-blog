@@ -100,6 +100,18 @@ public class Post extends BaseEntity {
     slug = newSlug;
   }
 
+  /**
+   * @param newPublishAt only for SCHEDULED, otherwise {@code null}
+   * @param now when a first publication happens; a later one keeps the first date
+   */
+  void changeStatus(PostStatus newStatus, Instant newPublishAt, Instant now) {
+    status = newStatus;
+    publishAt = newPublishAt;
+    if (newStatus == PostStatus.PUBLISHED && publishedAt == null) {
+      publishedAt = now;
+    }
+  }
+
   public User getAuthor() {
     return author;
   }

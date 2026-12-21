@@ -14,8 +14,9 @@ public enum AuditAction {
   CATEGORY_CREATED("CATEGORY"),
   CATEGORY_UPDATED("CATEGORY"),
   CATEGORY_DELETED("CATEGORY"),
-  // Only an editor's or admin's change to another author's post.
-  POST_UPDATED("POST");
+  // Only what an editor or admin does to another author's post.
+  POST_UPDATED("POST"),
+  POST_STATUS_CHANGED("POST");
 
   private final String targetType;
 
