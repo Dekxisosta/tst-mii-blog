@@ -29,5 +29,5 @@ Status: todo, doing, done.
 | 16 | Create, edit and list own posts | FR-POST-01, 03, 05 | feat/16-posts | done |
 | 17 | Status changes, scheduler, delete and restore | FR-POST-02, 06, 09 | feat/17-lifecycle | done |
 | 18 | Public post and tag API | FR-POST-03, 08, FR-TAX-03 | feat/18-public-posts | done |
-| 19 | Post revisions | FR-POST-07 | feat/19-revisions | todo |
+| 19 | Post revisions | FR-POST-07 | feat/19-revisions | done |
 | 20 | M2 role matrix, full flow and API document checks | 11 | test/20-content-flows | todo |
