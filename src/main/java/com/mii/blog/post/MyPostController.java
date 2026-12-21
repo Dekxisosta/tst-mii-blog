@@ -6,6 +6,7 @@ import com.mii.blog.security.ApiDocsConfig;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import java.util.UUID;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,7 +26,8 @@ class MyPostController {
 
   @GetMapping
   PageResponse<OwnPostSummary> list(
-      @AuthenticationPrincipal AccountPrincipal caller, @Valid OwnPostQuery query) {
+      @AuthenticationPrincipal AccountPrincipal caller,
+      @Valid @ParameterObject OwnPostQuery query) {
     return posts.list(
         caller.getId(),
         query.postStatus(),

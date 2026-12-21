@@ -10,6 +10,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -57,6 +59,26 @@ class ApiDocsTest extends PostgresTest {
             "delete /api/v1/posts/{id}",
             "post /api/v1/posts/{id}/restore",
             "get /api/v1/posts/{id}/revisions");
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "/api/v1/posts, author category page size tag",
+    "/api/v1/me/posts, deleted page size status",
+    "/api/v1/admin/users, page size sort"
+  })
+  void listsEveryQueryParameterAsOptional(String path, String names) throws Exception {
+    List<Map<String, Object>> parameters =
+        JsonPath.read(document(), "$.paths['" + path + "'].get.parameters");
+
+    assertThat(parameters)
+        .extracting(p -> p.get("name"))
+        .containsExactlyInAnyOrder((Object[]) names.split(" "));
+    assertThat(parameters)
+        .allSatisfy(p -> {
+          assertThat(p.get("in")).isEqualTo("query");
+          assertThat(p.get("required")).isNotEqualTo(true);
+        });
   }
 
   private String document() throws Exception {

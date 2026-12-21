@@ -4,6 +4,7 @@ import com.mii.blog.common.PageResponse;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,7 +40,7 @@ class PublicPostController {
   }
 
   @GetMapping("/posts")
-  PageResponse<PostSummary> list(@Valid PublicPostQuery query) {
+  PageResponse<PostSummary> list(@Valid @ParameterObject PublicPostQuery query) {
     return posts.list(
         query.category(), query.tag(), query.authorName(), query.pageNumber(), query.pageSize());
   }
