@@ -3,6 +3,7 @@ package com.mii.blog.post;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -59,6 +60,33 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
             and (:tag is null or exists (select 1 from p.tags t where t.slug = :tag))
           """)
   Page<PublicPostRow> findPublic(String category, String tag, String author, Pageable page);
+
+  /**
+   * Adds a view to the public post with the slug, leaving the version and the time of change alone.
+   * Returns how many posts that was: none or one.
+   */
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      """
+      update Post p set p.viewCount = p.viewCount + 1
+      where p.slug = :slug
+        and p.status = com.mii.blog.post.PostStatus.PUBLISHED and p.deletedAt is null
+      """)
+  int countView(String slug);
+
+  @Query(
+      """
+      select new com.mii.blog.post.PublicPostRow(
+          p.id, p.title, p.slug, p.excerpt, a.username, a.displayName, c.name, c.slug,
+          p.publishedAt, p.readingTimeMinutes, p.viewCount)
+      from Post p join p.author a join p.category c
+      where p.slug = :slug
+        and p.status = com.mii.blog.post.PostStatus.PUBLISHED and p.deletedAt is null
+      """)
+  Optional<PublicPostRow> findPublicBySlug(String slug);
+
+  @Query("select p.contentHtml from Post p where p.id = :id")
+  String findContentHtml(UUID id);
 
   @Query(
       """

@@ -1,6 +1,7 @@
 package com.mii.blog.post;
 
 import com.mii.blog.common.PageResponse;
+import com.mii.blog.common.Slugs;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -41,6 +42,23 @@ public class PublicPostService {
     Map<UUID, List<PostSummary.Link>> tags = tagsOf(rows.map(PublicPostRow::id).getContent());
     return PageResponse.of(
         rows, row -> PostSummary.of(row, tags.getOrDefault(row.id(), List.of())));
+  }
+
+  /**
+   * The public post with this slug, counted as viewed.
+   *
+   * @throws PostNotFoundException when there is none, whoever asks
+   */
+  @Transactional
+  public PublicPost read(String slug) {
+    // The length first: matching a very long text against the slug pattern can exhaust the stack.
+    if (slug.length() > Slugs.MAX_LENGTH || !Slugs.isValid(slug) || posts.countView(slug) == 0) {
+      throw new PostNotFoundException();
+    }
+    PublicPostRow row = posts.findPublicBySlug(slug).orElseThrow(PostNotFoundException::new);
+    PostSummary summary =
+        PostSummary.of(row, tagsOf(List.of(row.id())).getOrDefault(row.id(), List.of()));
+    return PublicPost.of(summary, posts.findContentHtml(row.id()));
   }
 
   /** One query for the tags of all the posts. */

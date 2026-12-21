@@ -3,6 +3,7 @@ package com.mii.blog.post;
 import com.mii.blog.common.PageResponse;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -14,6 +15,11 @@ class PublicPostController {
 
   PublicPostController(PublicPostService posts) {
     this.posts = posts;
+  }
+
+  @GetMapping("/posts/{slug}")
+  PublicPost read(@PathVariable String slug) {
+    return posts.read(slug);
   }
 
   @GetMapping("/posts")
