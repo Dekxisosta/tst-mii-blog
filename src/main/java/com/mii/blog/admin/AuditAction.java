@@ -13,7 +13,9 @@ public enum AuditAction {
   USER_DEACTIVATED("USER"),
   CATEGORY_CREATED("CATEGORY"),
   CATEGORY_UPDATED("CATEGORY"),
-  CATEGORY_DELETED("CATEGORY");
+  CATEGORY_DELETED("CATEGORY"),
+  // Only an editor's or admin's change to another author's post.
+  POST_UPDATED("POST");
 
   private final String targetType;
 

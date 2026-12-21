@@ -1,5 +1,7 @@
 package com.mii.blog.post;
 
+import com.mii.blog.admin.AuditAction;
+import com.mii.blog.admin.AuditLog;
 import com.mii.blog.common.Slugs;
 import com.mii.blog.common.error.InvalidFieldException;
 import com.mii.blog.taxonomy.Category;
@@ -9,10 +11,12 @@ import com.mii.blog.taxonomy.TagService;
 import com.mii.blog.user.UserRepository;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +40,9 @@ public class PostService {
   private final UserRepository users;
   private final MarkdownRenderer markdown;
   private final PostMapper mapper;
+  private final PostAccess access;
+  private final PostSlugHistoryRepository history;
+  private final AuditLog audit;
 
   PostService(
       PostRepository posts,
@@ -43,13 +50,19 @@ public class PostService {
       TagService tagService,
       UserRepository users,
       MarkdownRenderer markdown,
-      PostMapper mapper) {
+      PostMapper mapper,
+      PostAccess access,
+      PostSlugHistoryRepository history,
+      AuditLog audit) {
     this.posts = posts;
     this.categories = categories;
     this.tagService = tagService;
     this.users = users;
     this.markdown = markdown;
     this.mapper = mapper;
+    this.access = access;
+    this.history = history;
+    this.audit = audit;
   }
 
   /** A new draft of the caller's. */
@@ -71,6 +84,70 @@ public class PostService {
     post.write(request.title(), request.excerpt(), category, tags);
     post.writeContent(request.contentMd(), html);
     save(post);
+    return mapper.toResponse(post);
+  }
+
+  /**
+   * Replaces what an author writes. A change that changes nothing keeps the version.
+   *
+   * @throws StaleVersionException when the post is no longer the version that was edited
+   * @throws SlugLockedException when another slug is given for a post that has been published
+   */
+  @PreAuthorize(AUTHOR)
+  @Transactional
+  public PostResponse update(UUID actorId, UUID id, PostRequest request) {
+    Post post = access.require(actorId, id);
+    if (post.getDeletedAt() != null) {
+      throw new PostNotFoundException();
+    }
+    if (request.version() == null) {
+      throw new InvalidFieldException("version", "is required");
+    }
+    if (request.version() != post.getVersion()) {
+      throw new StaleVersionException();
+    }
+
+    boolean newContent = !request.contentMd().equals(post.getContentMd());
+    String html = newContent ? render(request.contentMd()) : null;
+    Category category = category(request.categoryId());
+    List<Tag> tags = tagService.findOrCreate(request.tags());
+    String oldSlug = post.getSlug();
+    boolean newSlug = request.slug() != null && !request.slug().equals(oldSlug);
+    if (newSlug) {
+      if (post.getPublishedAt() != null) {
+        throw new SlugLockedException();
+      }
+      posts.lockSlugs();
+      requireFree(request.slug(), id);
+    }
+
+    boolean changed =
+        newContent
+            || newSlug
+            || !request.title().equals(post.getTitle())
+            || !Objects.equals(request.excerpt(), post.getExcerpt())
+            || !category.getId().equals(post.getCategory().getId())
+            || !post.getTags().equals(Set.copyOf(tags));
+    if (!changed) {
+      return mapper.toResponse(post);
+    }
+
+    post.write(request.title(), request.excerpt(), category, tags);
+    if (newContent) {
+      post.writeContent(request.contentMd(), html);
+    }
+    if (newSlug) {
+      post.changeSlug(request.slug());
+    }
+    save(post);
+    if (newSlug) {
+      // A post may take back a slug of its own, which then is no longer an old one.
+      history.deleteByPostIdAndOldSlug(id, request.slug());
+      history.save(new PostSlugHistory(id, oldSlug));
+    }
+    if (!post.getAuthor().getId().equals(actorId)) {
+      audit.record(actorId, AuditAction.POST_UPDATED, id);
+    }
     return mapper.toResponse(post);
   }
 
@@ -114,6 +191,9 @@ public class PostService {
   private void save(Post post) {
     try {
       posts.saveAndFlush(post);
+    } catch (OptimisticLockingFailureException e) {
+      // Another change was committed after this one read the post.
+      throw new StaleVersionException();
     } catch (DataIntegrityViolationException e) {
       // The category was deleted while the post was being saved.
       if (e.getCause() instanceof ConstraintViolationException violation
