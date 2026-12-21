@@ -2,10 +2,12 @@ package com.mii.blog.post;
 
 import com.mii.blog.security.AccountPrincipal;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,10 +23,18 @@ class PostController {
 
   private final PostService posts;
   private final PostLifecycleService lifecycle;
+  private final OwnPostService reading;
 
-  PostController(PostService posts, PostLifecycleService lifecycle) {
+  PostController(PostService posts, PostLifecycleService lifecycle, OwnPostService reading) {
     this.posts = posts;
     this.lifecycle = lifecycle;
+    this.reading = reading;
+  }
+
+  @GetMapping("/{id}/revisions")
+  List<RevisionResponse> revisions(
+      @AuthenticationPrincipal AccountPrincipal caller, @PathVariable UUID id) {
+    return reading.revisions(caller.getId(), id);
   }
 
   @DeleteMapping("/{id}")

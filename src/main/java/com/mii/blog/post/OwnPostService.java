@@ -22,11 +22,24 @@ public class OwnPostService {
   private final PostRepository posts;
   private final PostAccess access;
   private final PostMapper mapper;
+  private final PostRevisionRepository revisions;
 
-  OwnPostService(PostRepository posts, PostAccess access, PostMapper mapper) {
+  OwnPostService(
+      PostRepository posts,
+      PostAccess access,
+      PostMapper mapper,
+      PostRevisionRepository revisions) {
     this.posts = posts;
     this.access = access;
     this.mapper = mapper;
+    this.revisions = revisions;
+  }
+
+  /** The earlier texts of a post, the latest first, for its author or an editor. */
+  @PreAuthorize(AUTHOR)
+  public List<RevisionResponse> revisions(UUID actorId, UUID id) {
+    access.require(actorId, id);
+    return revisions.findByPost(id);
   }
 
   /**
