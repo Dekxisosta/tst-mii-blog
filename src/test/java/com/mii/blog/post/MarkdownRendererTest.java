@@ -277,6 +277,7 @@ class MarkdownRendererTest {
         "<".repeat(100_000),
         "[a](".repeat(25_000),
         "www.a.".repeat(16_000),
+        "*![".repeat(16_000) + "](/a)*".repeat(8_000),
         "|a".repeat(5_000) + "\n" + "|-".repeat(5_000) + "\n" + "b\n".repeat(20_000));
   }
 
@@ -292,6 +293,51 @@ class MarkdownRendererTest {
             // A refusal is as good an answer as a page.
           }
         });
+  }
+
+  /** These took from tens of seconds to minutes while commonmark enforced the nesting limit. */
+  @ParameterizedTest
+  @ValueSource(ints = {35_000, 50_000})
+  void rendersLongEmphasisRunsQuickly(int pairs) {
+    String markdown = "*_".repeat(pairs) + "_*".repeat(pairs);
+
+    assertTimeoutPreemptively(
+        Duration.ofSeconds(10),
+        () -> {
+          try {
+            assertThat(renderer.render(markdown)).isNotNull();
+          } catch (MarkdownTooLargeException refused) {
+            // A refusal is as good an answer as a page.
+          }
+        });
+  }
+
+  @Test
+  void refusesFormattingNestedTooDeeply() {
+    String markdown = "*a **a ".repeat(100) + "b" + " a** a*".repeat(100);
+
+    assertThatThrownBy(() -> renderer.render(markdown))
+        .isInstanceOf(MarkdownTooLargeException.class);
+  }
+
+  @Test
+  void keepsModestNestingInsideDeepBlocks() {
+    Document page = Jsoup.parseBodyFragment(renderer.render("> ".repeat(40) + "*a **b** c*"));
+
+    assertThat(page.select("blockquote")).hasSize(40);
+    assertThat(page.select("blockquote p em strong").text()).isEqualTo("b");
+  }
+
+  @Test
+  void rendersALongOrdinaryPost() {
+    String section =
+        "## Part\n\nSome *text*, **more**, `a_b` and [a link](/x).\n\n- one\n- two\n\n";
+    int sections = 100_000 / section.length();
+
+    Document page = Jsoup.parseBodyFragment(renderer.render(section.repeat(sections)));
+
+    assertThat(page.select("h2")).hasSize(sections);
+    assertThat(page.select("li")).hasSize(2 * sections);
   }
 
   @Test

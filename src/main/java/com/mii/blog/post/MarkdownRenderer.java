@@ -23,7 +23,10 @@ import org.springframework.stereotype.Component;
 public class MarkdownRenderer {
 
   /** Far above what a written post nests, far below what exhausts the stack. */
-  private static final int MAX_NESTING = 50;
+  private static final int MAX_BLOCK_NESTING = 50;
+
+  /** Levels of the whole document tree: the blocks and the formatting inside them. */
+  private static final int MAX_DEPTH = 100;
 
   /** Reference links repeat their target, so a small source could otherwise grow without bound. */
   static final int MAX_HTML_LENGTH = 1_000_000;
@@ -67,11 +70,16 @@ public class MarkdownRenderer {
     List<Extension> extensions =
         List.of(
             TablesExtension.create(), StrikethroughExtension.create(), AutolinkExtension.create());
+    // commonmark's own inline nesting limit is switched off, which only MAX_VALUE does: once a
+    // limit is reached it walks the sibling nodes again for every further delimiter, and emphasis
+    // runs then take up to a minute. The depth is checked afterwards instead, by a post-processor
+    // that has to come before the extensions' recursive ones.
     parser =
         Parser.builder()
+            .postProcessor(MarkdownRenderer::requireShallow)
             .extensions(extensions)
-            .maxOpenBlockParsers(MAX_NESTING)
-            .maxInlineNesting(MAX_NESTING)
+            .maxOpenBlockParsers(MAX_BLOCK_NESTING)
+            .maxInlineNesting(Integer.MAX_VALUE)
             .build();
     renderer =
         HtmlRenderer.builder()
@@ -82,8 +90,8 @@ public class MarkdownRenderer {
   }
 
   /**
-   * @throws MarkdownTooLargeException when a table has too many cells or the HTML would pass {@link
-   *     #MAX_HTML_LENGTH}
+   * @throws MarkdownTooLargeException when formatting is nested too deeply, a table has too many
+   *     cells or the HTML would pass {@link #MAX_HTML_LENGTH}
    */
   public String render(String markdown) {
     BoundedHtml html = new BoundedHtml();
@@ -98,6 +106,27 @@ public class MarkdownRenderer {
       // The only limit the parser reports by throwing.
       throw new MarkdownTooLargeException();
     }
+  }
+
+  /** Walks the tree without recursion, because it may be deeper than the stack allows. */
+  private static Node requireShallow(Node document) {
+    Node node = document;
+    int depth = 0;
+    while (node != null) {
+      if (node.getFirstChild() != null) {
+        node = node.getFirstChild();
+        if (++depth > MAX_DEPTH) {
+          throw new MarkdownTooLargeException();
+        }
+        continue;
+      }
+      while (node != document && node.getNext() == null) {
+        node = node.getParent();
+        depth--;
+      }
+      node = node == document ? null : node.getNext();
+    }
+    return document;
   }
 
   static String sanitize(String html) {
