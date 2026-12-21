@@ -85,6 +85,15 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
       """)
   Optional<PublicPostRow> findPublicBySlug(String slug);
 
+  /** The current slug of the public post that had this one before. */
+  @Query(
+      """
+      select p.slug from Post p, PostSlugHistory h
+      where h.postId = p.id and h.oldSlug = :oldSlug
+        and p.status = com.mii.blog.post.PostStatus.PUBLISHED and p.deletedAt is null
+      """)
+  Optional<String> findPublicSlugByOldSlug(String oldSlug);
+
   @Query("select p.contentHtml from Post p where p.id = :id")
   String findContentHtml(UUID id);
 

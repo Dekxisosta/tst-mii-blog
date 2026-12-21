@@ -2,6 +2,9 @@ package com.mii.blog.post;
 
 import com.mii.blog.common.PageResponse;
 import jakarta.validation.Valid;
+import java.net.URI;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,8 +21,15 @@ class PublicPostController {
   }
 
   @GetMapping("/posts/{slug}")
-  PublicPost read(@PathVariable String slug) {
-    return posts.read(slug);
+  ResponseEntity<PublicPost> read(@PathVariable String slug) {
+    return posts.read(slug).map(ResponseEntity::ok).orElseGet(() -> movedTo(slug));
+  }
+
+  private ResponseEntity<PublicPost> movedTo(String oldSlug) {
+    // A current slug is a-z, 0-9 and hyphens, so it needs no encoding.
+    return ResponseEntity.status(HttpStatus.MOVED_PERMANENTLY)
+        .location(URI.create("/api/v1/posts/" + posts.currentSlug(oldSlug)))
+        .build();
   }
 
   @GetMapping("/posts")
