@@ -37,6 +37,38 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
           """)
   Page<OwnPostRow> findOwn(UUID authorId, PostStatus status, boolean deleted, Pageable page);
 
+  /** Published and not deleted, like every query for the public. */
+  @Query(
+      value =
+          """
+          select new com.mii.blog.post.PublicPostRow(
+              p.id, p.title, p.slug, p.excerpt, a.username, a.displayName, c.name, c.slug,
+              p.publishedAt, p.readingTimeMinutes, p.viewCount)
+          from Post p join p.author a join p.category c
+          where p.status = com.mii.blog.post.PostStatus.PUBLISHED and p.deletedAt is null
+            and (:category is null or c.slug = :category)
+            and (:author is null or a.username = :author)
+            and (:tag is null or exists (select 1 from p.tags t where t.slug = :tag))
+          """,
+      countQuery =
+          """
+          select count(p) from Post p join p.author a join p.category c
+          where p.status = com.mii.blog.post.PostStatus.PUBLISHED and p.deletedAt is null
+            and (:category is null or c.slug = :category)
+            and (:author is null or a.username = :author)
+            and (:tag is null or exists (select 1 from p.tags t where t.slug = :tag))
+          """)
+  Page<PublicPostRow> findPublic(String category, String tag, String author, Pageable page);
+
+  @Query(
+      """
+      select new com.mii.blog.post.PublicPostTag(p.id, t.name, t.slug)
+      from Post p join p.tags t
+      where p.id in :postIds
+      order by lower(t.name)
+      """)
+  List<PublicPostTag> findPublicTags(Collection<UUID> postIds);
+
   /**
    * Publishes every post that is due and not deleted. The version goes up, so that an edit made
    * with the post as it was is refused.

@@ -92,6 +92,10 @@ public class SecurityConfig {
                 // Anything but the list above. Refused here like the admin area.
                 .requestMatchers("/api/v1/categories/**")
                 .hasRole("EDITOR")
+                // Reading published posts only: one segment, so what lies under a post stays
+                // protected.
+                .requestMatchers(HttpMethod.GET, "/api/v1/posts", "/api/v1/posts/*")
+                .permitAll()
                 .requestMatchers(
                     "/api/v1/posts", "/api/v1/posts/**", "/api/v1/me/posts", "/api/v1/me/posts/**")
                 .hasRole("AUTHOR")
