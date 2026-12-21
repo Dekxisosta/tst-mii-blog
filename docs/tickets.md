@@ -30,4 +30,4 @@ Status: todo, doing, done.
 | 17 | Status changes, scheduler, delete and restore | FR-POST-02, 06, 09 | feat/17-lifecycle | done |
 | 18 | Public post and tag API | FR-POST-03, 08, FR-TAX-03 | feat/18-public-posts | done |
 | 19 | Post revisions | FR-POST-07 | feat/19-revisions | done |
-| 20 | M2 role matrix, full flow and API document checks | 11 | test/20-content-flows | todo |
+| 20 | M2 role matrix, full flow and API document checks | 11 | test/20-content-flows | done |
