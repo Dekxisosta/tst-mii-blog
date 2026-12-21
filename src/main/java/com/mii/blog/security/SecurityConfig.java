@@ -92,6 +92,9 @@ public class SecurityConfig {
                 // Anything but the list above. Refused here like the admin area.
                 .requestMatchers("/api/v1/categories/**")
                 .hasRole("EDITOR")
+                .requestMatchers(
+                    "/api/v1/posts", "/api/v1/posts/**", "/api/v1/me/posts", "/api/v1/me/posts/**")
+                .hasRole("AUTHOR")
                 .anyRequest()
                 .hasRole("USER"))
         .oauth2ResourceServer(o ->
