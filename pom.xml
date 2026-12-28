@@ -23,7 +23,7 @@
 		<embedded-postgres.version>2.2.3</embedded-postgres.version>
 		<embedded-postgres-binaries.version>17.12.0</embedded-postgres-binaries.version>
 		<commonmark.version>0.33.0</commonmark.version>
-		<html-sanitizer.version>20261110.1</html-sanitizer.version>
+		<html-sanitizer.version>20261223.1</html-sanitizer.version>
 		<spotless.version>3.12.0</spotless.version>
 		<jacoco.version>0.8.16</jacoco.version>
 		<dependency-check.version>13.1.0</dependency-check.version>
